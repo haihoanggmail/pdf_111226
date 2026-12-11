@@ -119,6 +119,16 @@ addEventListener('drop', (e) => {
 });
 
 // ---------- Phím tắt ----------
+// Nhận phím vật lý để không phụ thuộc bố cục bàn phím Windows.
+window.addEventListener('keydown', (e) => {
+  const typing = /^(INPUT|TEXTAREA|SELECT)$/.test(e.target?.tagName || '') || e.target?.isContentEditable;
+  if (e.isComposing || e.repeat || !e.ctrlKey || !e.altKey || e.shiftKey || e.metaKey) return;
+  if (e.code !== 'KeyM' && String(e.key || '').toLowerCase() !== 'm') return;
+  // Không chiếm AltGr khi người dùng đang nhập văn bản.
+  if (typing && e.getModifierState?.('AltGraph')) return;
+  if (e.cancelable) e.preventDefault();
+  window.toggleTheme?.();
+}, true);
 initSign();
 initForm();
 initRedact();
@@ -134,7 +144,7 @@ document.body.appendChild(help);
 addEventListener('keydown', (e) => {
   const typing = /INPUT|TEXTAREA|SELECT/.test(e.target.tagName) || e.target.isContentEditable;
   if (e.key === 'Escape') help.classList.remove('on');
-  if (!e.defaultPrevented && !e.isComposing && !e.repeat && e.ctrlKey && e.altKey && !e.shiftKey && !e.metaKey && !e.getModifierState('AltGraph') && e.key.toLowerCase() === 'm') { e.preventDefault(); window.toggleTheme?.(); return; }
+  if (e.defaultPrevented && e.ctrlKey && e.altKey && (e.code === 'KeyM' || String(e.key || '').toLowerCase() === 'm')) return;
   if (typing) return;
   if (e.key === '?') return help.classList.toggle('on');
   if (e.altKey && /^[1-4]$/.test(e.key)) {
