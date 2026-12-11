@@ -23,7 +23,7 @@ jobs:
       - run: npm ci
       - run: npm test                 # bỏ dòng này nếu bộ test đầy đủ chưa xanh trên CI
       - run: npm run release          # tải gói offline (PyMuPDF-wasm, Tesseract vie/eng) -> build -> kiểm tra giấy phép/liên kết mã nguồn/dist
-      - uses: actions/upload-pages-artifact@v3
+      - uses: actions/upload-pages-artifact@v5
         with:
           path: dist
   deploy:
