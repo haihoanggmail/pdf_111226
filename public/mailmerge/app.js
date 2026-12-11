@@ -95,7 +95,16 @@ function toggleMergeTheme() {
   updateThemeLabel();
 }
 act('theme',toggleMergeTheme);
-addEventListener('keydown',e=>{if(!e.defaultPrevented&&!e.isComposing&&!e.repeat&&e.ctrlKey&&e.altKey&&!e.shiftKey&&!e.metaKey&&!e.getModifierState('AltGraph')&&e.key.toLowerCase()==='m'){e.preventDefault();toggleMergeTheme();}});
+// Nhận phím vật lý để không phụ thuộc bố cục bàn phím Windows.
+window.addEventListener('keydown', (e) => {
+  const typing = /^(INPUT|TEXTAREA|SELECT)$/.test(e.target?.tagName || '') || e.target?.isContentEditable;
+  if (e.isComposing || e.repeat || !e.ctrlKey || !e.altKey || e.shiftKey || e.metaKey) return;
+  if (e.code !== 'KeyM' && String(e.key || '').toLowerCase() !== 'm') return;
+  // Không chiếm AltGr khi người dùng đang nhập văn bản.
+  if (typing && e.getModifierState?.('AltGraph')) return;
+  if (e.cancelable) e.preventDefault();
+  toggleMergeTheme();
+}, true);
 if (window.pdfjsLib?.GlobalWorkerOptions)
   pdfjsLib.GlobalWorkerOptions.workerSrc = '../vendor/pdf.worker.min.js?v=6.2.108';
 function invalidate() {
