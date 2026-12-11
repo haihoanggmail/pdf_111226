@@ -1,0 +1,30 @@
+<!doctype html>
+<html lang="vi">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="index,follow">
+<title>Chính sách quyền riêng tư — HACHIHI PDF Tool</title>
+<style>body{font:16px/1.6 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;max-width:780px;margin:0 auto;padding:24px;color:#0f172a}h1{font-size:1.6rem}h2{font-size:1.15rem;margin-top:1.6em}.note{background:#fffbeb;border:1px solid #fde68a;padding:10px 14px;border-radius:8px}a{color:#2563eb}</style>
+</head>
+<body>
+<p><a href="./">← Về ứng dụng</a></p>
+<h1>Chính sách quyền riêng tư</h1>
+<p>Cập nhật lần cuối: xem lịch sử thay đổi của dự án.</p>
+<div class="note">Bản mẫu do nhóm phát triển soạn, nên được người có chuyên môn pháp lý rà soát trước khi dùng cho mục đích thương mại hoặc tại tổ chức có yêu cầu riêng.</div>
+<h2>1. File của bạn</h2>
+<p>Mọi xử lý (đọc PDF/ảnh, OCR, chuyển Word/Excel) chạy <b>ngay trong trình duyệt trên máy bạn</b>. Nội dung và tên file <b>không được tải lên máy chủ</b> của chúng tôi, vì dự án không vận hành máy chủ xử lý nào.</p>
+<h2>2. Dữ liệu được gửi đi đâu</h2>
+<ul>
+<li>Bản Vercel có thể bật thống kê sử dụng: thao tác, tab, loại file, số lượng tài liệu, IP/quốc gia/thành phố gần đúng, mã trình duyệt và phiên, User-Agent, ngôn ngữ, độ phân giải. Metadata được gửi đến /api/track rồi Google Sheets nếu đã cấu hình; Redis có thể lưu bộ đếm. Không gửi tên file, nội dung hoặc giá trị ô Excel. Người dùng có thể tắt bằng “Không gửi thống kê” trong Giới thiệu hoặc Mail Merge, Do Not Track hoặc Global Privacy Control. Bản tĩnh/offline mặc định tắt.</li>
+<li>Nơi lưu trữ trang web (ví dụ GitHub Pages, Cloudflare) có thể ghi nhật ký truy cập tiêu chuẩn như địa chỉ IP theo chính sách riêng của họ; chúng tôi không kiểm soát và không nhận dữ liệu này.</li>
+<li>Với bản chưa đóng gói offline, lần dùng đầu tiên trình duyệt tải thư viện OCR/chuyển đổi và dữ liệu ngôn ngữ từ mạng phân phối (CDN). Các yêu cầu này không chứa nội dung file của bạn.</li>
+</ul>
+<h2>3. Dữ liệu lưu trên máy bạn</h2>
+<p>Trình duyệt lưu bộ nhớ đệm của ứng dụng (để chạy offline) và một số cài đặt giao diện; các sự kiện thống kê phát sinh khi offline có thể được giữ trong phiên trình duyệt (tối đa 100 sự kiện, 24 giờ) để gửi khi kết nối lại; khi bật thống kê, trình duyệt lưu mã ngẫu nhiên và tùy chọn tắt thống kê. Bạn có thể xóa bất kỳ lúc nào trong cài đặt trình duyệt.</p>
+<h2>4. Thông tin chẩn đoán</h2>
+<p>Nút “Sao chép thông tin chẩn đoán” chỉ tạo văn bản gồm phiên bản, trình duyệt, tùy chọn và thông báo lỗi gần đây (đã loại tên file và đường dẫn). Văn bản chỉ được gửi khi <b>chính bạn</b> dán vào phiếu báo lỗi hoặc email.</p>
+<h2>5. Liên hệ</h2>
+<p>Qua kênh phản hồi được công bố trên website HACHIHI.</p>
+</body>
+</html>
