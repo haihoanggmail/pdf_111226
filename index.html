@@ -1,0 +1,1277 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+<meta name="app-version" content="3.0.3">
+<meta name="issue-repository" content="">
+    <script>
+(function() {
+    var t = null;
+    try {
+        t = localStorage.getItem('pdftool-theme');
+    } catch (e) {}
+    if (!t) t = window.matchMedia && window.matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light';
+    document.documentElement.setAttribute('data-theme', t);
+})();
+</script>
+    <link rel="manifest" href="manifest.webmanifest">
+    <link rel="icon" type="image/png" href="icon-192.png">
+    <link rel="apple-touch-icon" href="icon-192.png">
+    <meta name="theme-color" content="#0078d4">
+    <title>PDF Tool - Hachihi.vn</title>
+    <meta name="description" content="Công cụ PDF trực tuyến: xoay, sắp xếp, gộp file, so sánh, chỉnh sửa, chuyển đổi Word/Excel/Ảnh, OCR và bảo mật PDF hoàn toàn trên trình duyệt.">
+    <meta property="og:title" content="PDF Tool - Hachihi.vn">
+<meta property="og:type" content="website">
+<meta property="og:site_name" content="Hachihi.vn">
+<meta property="og:locale" content="vi_VN">
+<meta property="og:url" content="https://pdftool3.vercel.app/">
+<meta property="og:image" content="https://pdftool3.vercel.app/og-image.png">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta property="og:image:alt" content="PDF Tool - Hachihi.vn: xoay, gộp, so sánh, chỉnh sửa, chuyển đổi, OCR PDF ngay trên trình duyệt">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="twitter:title" content="PDF Tool - Hachihi.vn">
+<meta name="twitter:description" content="Công cụ PDF trực tuyến: xoay, sắp xếp, gộp file, so sánh, chỉnh sửa, chuyển đổi Word/Excel/Ảnh, OCR và bảo mật PDF hoàn toàn trên trình duyệt.">
+<meta name="twitter:image" content="https://pdftool3.vercel.app/og-image.png">
+<link rel="canonical" href="https://pdftool3.vercel.app/">
+<meta name="apple-mobile-web-app-title" content="PDF Tool">
+    <meta property="og:description" content="Công cụ PDF trực tuyến: xoay, sắp xếp, gộp file, so sánh, chỉnh sửa, chuyển đổi Word/Excel/Ảnh, OCR và bảo mật PDF hoàn toàn trên trình duyệt.">
+    <link rel="stylesheet" href="./src/styles/legacy.css">
+    <link rel="stylesheet" href="./src/styles/navigation.css">
+    <link rel="stylesheet" href="./src/styles/ui-theme.css">
+</head>
+<body>
+
+    <div class="nav-tabs">
+        <button class="tab-btn active" onclick="switchTab('tab-main', this)">↻ Xoay & Sắp Xếp</button>
+        <button class="tab-btn" onclick="switchTab('tab-merge', this)">🗂️ Gộp File</button>
+        <button class="tab-btn" onclick="switchTab('tab-compare', this)">⚖️ Chế độ So Sánh</button>
+        <button class="tab-btn" onclick="switchTab('tab-editor', this)">✏️ Chỉnh Sửa PDF</button>
+        <button class="tab-btn has-menu" id="nav-convert" onclick="toggleMenu('menu-convert', this)">🔄 Chuyển đổi</button>
+        <button class="tab-btn has-menu" id="nav-tools" onclick="toggleMenu('menu-tools', this)">🧰 Công cụ PDF</button>
+        <button class="tab-btn" onclick="location.href='mailmerge/index.html'">📄 Mail Merge</button>
+        <button class="tab-btn" onclick="switchTab('tab-about', this)">ℹ️ Giới Thiệu</button>
+        <div class="nav-right-actions" style="margin-left:auto; display:flex; align-items:center; gap:8px;">
+            <button class="theme-toggle" id="theme-toggle" onclick="toggleTheme()" title="Chuyển chế độ Sáng / Tối (Ctrl+Alt+M)" aria-label="Chuyển chế độ Sáng / Tối (Ctrl+Alt+M)" aria-keyshortcuts="Control+Alt+M">🌙 Tối (Ctrl+Alt+M)</button>
+            <button class="theme-toggle" id="clear-session-btn" style="margin-left:0;" onclick="clearSavedSession()" title="Xóa file và thao tác đã được lưu tự động trong trình duyệt">🗑️ Xóa dữ liệu</button>
+        </div>
+        <button class="nav-login-btn" id="nav-login-btn" onclick="openLoginModal()" title="Đăng nhập tài khoản nội bộ" style="align-self:center; margin:0 0 3px 8px; flex-shrink:0;">👤 Đăng nhập</button>
+    </div>
+
+    <div class="nav-menu" id="menu-convert" data-owner="nav-convert">
+        <button class="menu-item" onclick="switchTab('tab-word', this)">📝 PDF → Word</button>
+        <button class="menu-item" onclick="switchTab('tab-excel', this)">📊 PDF → Excel</button>
+        <button class="menu-item" onclick="switchTab('tab-tools', this); toolsSelect('pdf2img')">🖼️ PDF → Ảnh</button>
+        <button class="menu-item" onclick="switchTab('tab-tools', this); toolsSelect('img2pdf')">📄 Ảnh → PDF</button>
+        <button class="menu-item" onclick="switchTab('tab-tools', this); toolsSelect('ocr')">🔍 OCR: PDF scan → PDF tìm kiếm được</button>
+    </div>
+    <div class="nav-menu" id="menu-tools" data-owner="nav-tools">
+        <div class="menu-sep" style="color:var(--primary); font-weight:bold;">⚡ Tự động hóa liên hoàn</div>
+        <button class="menu-item" style="color:var(--primary); font-weight:bold;" onclick="switchTab('tab-tools', this); toolsSelect('pipeline')">⚡ Chuỗi liên hoàn (Nhiều bước 1 lần)</button>
+        <div class="menu-sep">Biểu mẫu &amp; Bảo mật</div>
+        <button class="menu-item" onclick="switchTab('tab-sign', this)">✍️ Ký tên PDF (Chữ ký tay/ vẽ / ảnh)</button>
+        <button class="menu-item" onclick="switchTab('tab-form', this)">📝 Điền form PDF (AcroForm)</button>
+        <button class="menu-item" onclick="switchTab('tab-redact', this)">🛡️ Che thông tin nhạy cảm (Redact)</button>
+        <button class="menu-item" onclick="switchTab('tab-tools', this); toolsSelect('protect')">🔒 Đặt / gỡ mật khẩu</button>
+        <button class="menu-item" onclick="switchTab('tab-tools', this); toolsSelect('meta')">🧹 Xóa / sửa metadata</button>
+        <div class="menu-sep">Trang &amp; file</div>
+        <button class="menu-item" onclick="switchTab('tab-tools', this); toolsSelect('split')">✂️ Tách file</button>
+        <button class="menu-item" onclick="switchTab('tab-tools', this); toolsSelect('compress')">🗜️ Nén PDF</button>
+        <button class="menu-item" onclick="switchTab('tab-tools', this); toolsSelect('margin')">📐 Canh lề trang (Margin)</button>
+        <button class="menu-item" onclick="switchTab('tab-tools', this); toolsSelect('blank')">🧽 Loại bỏ trang trắng</button>
+        <div class="menu-sep">Đánh dấu</div>
+        <button class="menu-item" onclick="switchTab('tab-tools', this); toolsSelect('watermark')">💧 Chèn watermark</button>
+        <button class="menu-item" onclick="switchTab('tab-tools', this); toolsSelect('pagenum')">🔢 Đánh số trang</button>
+        <button class="menu-item" onclick="switchTab('tab-tools', this); toolsSelect('bookmark')">🔖 Tạo mục lục (bookmark)</button>
+    </div>
+
+    <div id="tab-main" class="tab-content active">
+        <div class="main-container">
+            <div class="left-panel">
+                <div class="card">
+                    <p class="card-title">1. Chọn Tài Liệu</p>
+                    <input type="file" id="file-input" accept="application/pdf,image/*" style="display:none" onchange="loadPDF(this)">
+                    <button class="btn" onclick="document.getElementById('file-input').click()">📁 Mở file PDF / Ảnh</button>
+                    <div id="file-status" style="font-size:12px; color:gray; word-break:break-all; margin-top:5px;">Chưa chọn file.</div>
+                </div>
+
+                <div class="card">
+                    <p class="card-title">✨ CẤU HÌNH WATERMARK</p>
+                    <label style="font-size: 12px; font-weight: bold; display: flex; align-items: center; gap: 6px; margin-bottom: 8px; cursor: pointer; color: var(--success);">
+                        <input type="checkbox" id="wm-enable" onchange="toggleWatermarkMockup()"> Kích hoạt Đóng Dấu Bản Quyền
+                    </label>
+                    
+					<div id="wm-settings-block" style="display: none; transition: opacity 0.2s;">
+                        <div style="margin-bottom: 8px;">
+                            <input type="text" id="wm-text" value="HACHIHI.VN" placeholder="Nhập nội dung..." oninput="updateWatermarkStyles()">
+                        </div>
+
+                        <div class="inline-group">
+                            <div>
+                                <label>Cỡ chữ (px)</label>
+                                <input type="number" id="wm-size" value="24" min="10" max="100" oninput="updateWatermarkStyles()">
+                            </div>
+                            <div>
+                                <label>Màu sắc</label>
+                                <input type="color" id="wm-color" value="#ff0000" style="width:100%; height:32px; padding:0; border:1px solid #cbd5e1; border-radius:4px; cursor:pointer;" onchange="updateWatermarkStyles()">
+                            </div>
+                        </div>
+
+                        <div class="inline-group">
+                            <div>
+                                <label>Góc xoay (°)</label>
+                                <input type="number" id="wm-rotation" value="-30" min="-360" max="360" oninput="updateWatermarkStyles()">
+                            </div>
+                            <div>
+                                <label>Độ mờ (0.1 - 1)</label>
+                                <input type="number" id="wm-opacity" value="0.4" min="0.1" max="1" step="0.1" oninput="updateWatermarkStyles()">
+                            </div>
+                        </div>
+
+                        <div class="inline-group" style="margin-top:5px;">
+                            <label style="font-size:12px; cursor:pointer; display:flex; align-items:center; gap:4px;">
+                                <input type="checkbox" id="wm-bold" onchange="updateWatermarkStyles()"> Đậm (Bold)
+                            </label>
+                            <label style="font-size:12px; cursor:pointer; display:flex; align-items:center; gap:4px;">
+                                <input type="checkbox" id="wm-italic" onchange="updateWatermarkStyles()"> Nghiêng (Italic)
+                            </label>
+                        </div>
+                        <p style="font-size:11px; color:#c00; margin: 6px 0 0 0; font-style:italic; line-height:1.3;">💡 Mẹo: Rê chuột vào chữ mờ trên khung hình bên phải để kéo thả định vị vị trí!</p>
+                    </div>
+                </div>
+
+                <div class="card">
+                    <p class="card-title">2. Chọn trang thao tác</p>
+                    <input type="text" id="pages-input" placeholder="ví dụ: 3 hoặc 1-5 hoặc 3,5,8">
+                </div>
+
+                <div class="card">
+                    <p class="card-title">3. Thao tác trang</p>
+                    <button class="btn" onclick="rotate(90)">Xoay Phải 90° ↻</button>
+                    <button class="btn" onclick="rotate(-90)">Xoay Trái 90° ↺</button>
+                    <button class="btn btn-warning" onclick="mirrorPages()">↔️ Lật Gương (Mirror)</button>
+                    <button class="btn" id="undo-btn" onclick="undo()" style="margin-top:5px; background-color:#605e5c" disabled>↩ Hoàn tác sắp xếp</button>
+                </div>
+
+                <div class="card" style="margin-top: auto;">
+                    <p class="card-title">4. Xuất bản</p>
+                    <button class="btn btn-success" onclick="savePDF()">💾 LƯU FILE MỚI</button>
+                </div>
+            </div>
+            
+            <div class="right-panel">
+                <div class="preview-header">
+                    <span style="font-weight: bold; color: var(--primary); display: inline-flex; align-items: center; gap: 8px;">
+                        <h1 style="color: var(--primary); margin:0; font-size:16px; display: inline-flex; align-items: center; gap: 10px;">
+                            <img src="logo.png" alt="Logo" style="height: 20px; width: auto;" onerror="this.style.display='none'">
+                            <span>PDF Tool- By Hachihi.vn</span>
+                        </h1>
+                    </span>
+                    <div style="display:flex; align-items:center; gap:10px;">
+                        <span style="font-size: 13px;">Chế độ xem:</span>
+                        <select id="view-mode" onchange="updateViewMode()" style="width:140px;">
+                            <option value="1" selected>1 trang</option>
+                            <option value="2">2 trang cùng lúc</option>
+                            <option value="4">4 trang cùng lúc</option>
+                            <option value="all">Tất cả các trang</option>
+                        </select>
+                    </div>
+                </div>
+                <div class="grid-container" id="grid-container">
+                    <div style="color:gray; font-style:italic; grid-column: 1/-1; text-align:center; padding-top:40px;">
+                        Vui lòng mở file PDF để kích hoạt tính năng chỉnh sửa và đóng dấu.
+                    </div>
+                </div>
+                <div class="pagination-container" id="pagination-ctrl">
+                    <button class="page-nav-btn" id="prev-page-btn" onclick="changePageOffset(-1)">◀ Trước</button>
+                    <span class="page-indicator" id="page-indicator-text">Đang xem: 0 - 0 / 0</span>
+                    <button class="page-nav-btn" id="next-page-btn" onclick="changePageOffset(1)">Sau ▶</button>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <div id="tab-merge" class="tab-content">
+        <div class="main-container">
+            <div class="left-panel">
+                <div class="card">
+                    <p class="card-title">1. Tải Lên Các File</p>
+                    <input type="file" id="merge-input" accept="application/pdf,image/*" multiple style="display:none" onchange="addMergeFiles(this)">
+                    <button class="btn" onclick="document.getElementById('merge-input').click()">➕ Chọn các file PDF / Ảnh</button>
+                </div>
+                <div class="card merge-list-card">
+                    <div class="merge-list-head">
+                        <p class="card-title">Danh sách file đợi gộp</p>
+                        <button class="btn btn-danger btn-small" onclick="clearMergeList()">🧹 Xóa hết</button>
+                    </div>
+                    <div class="file-list" id="file-list-container">
+                        <div style="color:gray; font-style:italic; text-align:center; padding-top:40px;">Chưa chọn tệp tin nào.</div>
+                    </div>
+                </div>
+                <div class="card">
+                    <p class="card-title">2. Tiến Hành Gộp</p>
+                    <button class="btn btn-success" id="merge-submit-btn" onclick="generateMergedPDF()" disabled>🧱 GỘP & TẢI FILE MỚI</button>
+                </div>
+            </div>
+            <div class="right-panel">
+                <div class="preview-header">
+                    <span class="merge-preview-title" id="merge-preview-title">XEM TRƯỚC</span>
+                    <div class="merge-preview-nav">
+                        <button class="btn btn-small" id="merge-prev-btn" onclick="changeMergePreviewPage(-1)" disabled>◀ Trước</button>
+                        <span id="merge-page-indicator">0 / 0</span>
+                        <button class="btn btn-small" id="merge-next-btn" onclick="changeMergePreviewPage(1)" disabled>Sau ▶</button>
+                    </div>
+                </div>
+                <div class="merge-preview-area" id="merge-preview-area">
+
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <div id="tab-compare" class="tab-content">
+        <div class="main-container">
+            <div class="left-panel">
+                <div class="card">
+                    <p class="card-title">1. Tải Lên 2 File Đối Chiếu</p>
+                    <input type="file" id="compare-file-1" accept="application/pdf,image/*" style="display:none" onchange="loadCompareFile(this, 1)">
+                    <button class="btn" onclick="document.getElementById('compare-file-1').click()">📄 Chọn File Gốc (A)</button>
+                    <div id="compare-status-1" style="font-size:12px; color:gray; margin-bottom:15px; word-break:break-all;">Chưa chọn File A</div>
+
+                    <input type="file" id="compare-file-2" accept="application/pdf,image/*" style="display:none" onchange="loadCompareFile(this, 2)">
+                    <button class="btn btn-warning" onclick="document.getElementById('compare-file-2').click()">📄 Chọn File Chỉnh Sửa (B)</button>
+                    <div id="compare-status-2" style="font-size:12px; color:gray; word-break:break-all;">Chưa chọn File B</div>
+                </div>
+
+                <div class="card">
+                    <p class="card-title">2. Phương thức xem</p>
+                    <label id="sync-scroll-label" style="font-size: 14px; display: flex; align-items: center; gap: 8px; cursor: pointer; margin-bottom: 15px;">
+                        <input type="checkbox" id="sync-scroll" checked> Cuộn đồng bộ 2 bên
+                    </label>
+                    <label style="font-size: 14px; display: flex; align-items: center; gap: 8px; cursor: pointer; color: var(--danger); font-weight: bold;">
+                        <input type="checkbox" id="overlay-mode" onchange="toggleOverlayMode()"> Sếp chồng lên nhau
+                    </label>
+                    
+                    <div class="visibility-controls" id="visibility-controls-group">
+                        <p style="font-size:11px; color:#555; margin:0 0 5px 0; font-style:italic;">Chọn file muốn hiển thị:</p>
+                        <div class="radio-group">
+                            <label class="radio-label"><input type="radio" name="view-filter" value="only-A" onchange="applyViewFilter(this.value)"> 🟢 Chỉ hiện File Gốc (A)</label>
+                            <label class="radio-label"><input type="radio" name="view-filter" value="only-B" onchange="applyViewFilter(this.value)"> 🟡 Chỉ hiện File Sửa (B)</label>
+                            <label class="radio-label"><input type="radio" name="view-filter" value="both" checked onchange="applyViewFilter(this.value)"> 🔵 Hiện Cả Hai (Trộn mờ)</label>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="card">
+                    <p class="card-title">3. Tự động phát hiện khác biệt</p>
+                    <label style="font-size: 13px; display: flex; align-items: center; gap: 8px; cursor: pointer; margin-bottom: 6px;">
+                        <input type="checkbox" id="cmp-auto" checked onchange="cmpToggleAuto()"> Tô màu các điểm khác biệt
+                    </label>
+                    <div id="cmp-global" class="editor-hint" style="margin:0 0 6px;">Chọn đủ File A và File B để tự động phát hiện khác biệt.</div>
+                    <div style="display:flex; gap:6px; margin-bottom:6px;">
+                        <button class="btn btn-small" style="flex:1" onclick="cmpNavDiff(-1)">◀ Khác biệt trước</button>
+                        <button class="btn btn-small" style="flex:1" onclick="cmpNavDiff(1)">Khác biệt sau ▶</button>
+                    </div>
+                    <div class="cmp-legend">
+                        <span><i style="background:#22c55e"></i>Thêm</span><span><i style="background:#ef4444"></i>Xóa</span><span><i style="background:#f59e0b"></i>Sửa</span><span><i style="background:#a855f7"></i>Di chuyển</span><span><i style="background:#3b82f6"></i>Cỡ chữ</span><span><i style="background:#06b6d4"></i>Hình/đồ họa</span>
+                    </div>
+                    <div id="cmp-pairinfo" class="editor-hint" style="margin:6px 0 2px; font-weight:600;"></div>
+                    <div id="cmp-list" style="max-height:260px; overflow-y:auto;"></div>
+                </div>
+
+                <div class="card" style="margin-top: auto;">
+                    <p class="card-title">4. Điều hướng trang</p>
+                    <div style="display:flex; justify-content: space-between; align-items: center; gap:10px;">
+                        <button class="btn btn-small" onclick="changeComparePage(-1)" style="flex:1">◀ Trước</button>
+                        <span id="compare-page-indicator" style="font-weight:bold; font-size:14px; width: 60px; text-align: center;">0 / 0</span>
+                        <button class="btn btn-small" onclick="changeComparePage(1)" style="flex:1">Sau ▶</button>
+                    </div>
+                </div>
+            </div>
+
+            <div class="right-panel" style="position: relative;">
+                <div class="preview-header">
+                    <span style="font-weight: bold; color: var(--primary);">KHUNG ĐỐI CHIẾU THÔNG MINH</span>
+                    <div class="hv-bar" style="margin-left:auto;">
+                        <button type="button" class="btn btn-small" onclick="cmpZoomStep(-1)" title="Thu nhỏ (Ctrl + cuộn xuống)">➖</button>
+                        <span class="hv-zl" id="cmp-zoom-label">100%</span>
+                        <button type="button" class="btn btn-small" onclick="cmpZoomStep(1)" title="Phóng to (Ctrl + cuộn lên)">➕</button>
+                        <button type="button" class="btn btn-small" onclick="cmpZoomFit()" title="Vừa chiều rộng khung">↔ Vừa chiều rộng</button>
+                        <button type="button" class="btn btn-small" onclick="cmpZoomPage()" title="Cả trang nằm gọn trong khung">⛶ Vừa trang</button>
+                        <button type="button" class="btn btn-small" onclick="cmpZoom100()" title="Kích thước thật (100%)">100%</button>
+                    </div>
+                </div>
+                <div class="compare-view" id="compare-view-container" style="height: 100%;">
+                    <div id="compare-pane-1" class="compare-pane" onscroll="handleSyncScroll(1)">
+                        <div style="color:gray; font-style:italic; margin-top:40px;">Đang chờ File A...</div>
+                    </div>
+                    <div id="compare-pane-2" class="compare-pane" onscroll="handleSyncScroll(2)">
+                        <div style="color:gray; font-style:italic; margin-top:40px;">Đang chờ File B...</div>
+                    </div>
+                    <div id="compare-overlay-container" class="overlay-container">
+                        <div class="overlay-wrapper" id="overlay-wrapper-content"></div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <div id="tab-editor" class="tab-content">
+        <!-- Hidden input and status elements for file loading and legacy script compatibility -->
+        <input type="file" id="editor-file-input" accept="application/pdf" style="display:none" onchange="editorLoadFile(this)">
+        <div id="editor-file-status" style="display:none">Chưa chọn file.</div>
+
+        <div id="editor-img-status" style="display:none"></div>
+
+        <div class="editor-layout">
+            <div class="editor-main" style="width:100%; flex:1;">
+			<div class="editor-pagebar" style="position: sticky; bottom: 0; z-index: 100; background: white; box-shadow: 0 -2px 10px rgba(0,0,0,0.05); width: 100%; box-sizing: border-box; display:flex; align-items:center; gap:8px;">
+                    <button class="btn btn-small" onclick="editorChangePage(-1)">◀ Trước</button>
+                    <span id="editor-page-indicator" style="font-weight:bold; min-width:44px; text-align:center;">0 / 0</span>
+                    <button class="btn btn-small" onclick="editorChangePage(1)">Sau ▶</button>
+                    <span style="border-left:1px solid #cbd5e1; height:18px; margin:0 4px;"></span>
+                    <button class="btn btn-small btn-tool" onclick="editorZoomBy(-1)" title="Thu nhỏ">➖</button>
+                    <span id="editor-zoom-label" style="font-weight:bold; min-width:44px; text-align:center;">100%</span>
+                    <button class="btn btn-small btn-tool" onclick="editorZoomBy(1)" title="Phóng to">➕</button>
+                    <button class="btn btn-small btn-tool" onclick="editorZoomFit()" title="Vừa chiều rộng khung">↔ Vừa chiều rộng</button>
+                    <button class="btn btn-small btn-tool" onclick="editorZoomPage()" title="Cả trang nằm gọn trong khung">⛶ Vừa trang</button>
+                    <button class="btn btn-small btn-tool" onclick="editorZoom100()" title="Kích thước thật (100%)">100%</button>
+                    <span id="editor-region-status" class="editor-region-status">Kéo chuột trên vùng trống để chọn · Chỉ chọn chữ/hình nằm trọn trong khung</span>
+                    <button id="editor-clear-region-btn" class="btn btn-small" type="button" onclick="window.clearEditorRegionSelection && window.clearEditorRegionSelection()" disabled title="Bỏ chọn vùng">Bỏ chọn</button>
+                </div>
+				
+                <div class="editor-stage-scroll">
+                    <div id="editor-empty" style="color:#666; margin:80px auto; max-width:480px; text-align:center; padding:36px; background:#fff; border-radius:12px; box-shadow:0 8px 24px rgba(0,0,0,0.06); border:1px solid #e2e8f0;">
+                        <div style="font-size:48px; margin-bottom:12px;">📄</div>
+                        <h2 style="font-size:18px; font-weight:700; color:#1e293b; margin:0 0 8px 0;">Chưa Mở Tài Liệu PDF</h2>
+                        <p style="font-size:13.5px; color:#64748b; margin:0 0 20px 0; line-height:1.5;">
+                            Giao diện chỉnh sửa phong cách <b>Microsoft Word</b>.<br>
+                            Nhấn phím tắt <b>Ctrl + O</b> hoặc vào menu <b>Tệp</b> để mở tài liệu.
+                        </p>
+                        <button class="btn btn-primary" style="width:auto; margin:0 auto; padding:10px 24px; font-size:14px; background:#0078d4; border-radius:6px; font-weight:600; cursor:pointer;" onclick="document.getElementById('editor-file-input').click()">
+                            📂 Mở File PDF (Ctrl + O)
+                        </button>
+                    </div>
+                    <div id="editor-page-shell" class="editor-container-shell" style="display:none">
+                        <canvas id="editor-pdf-canvas"></canvas>
+                        <canvas id="editor-draw-canvas"></canvas>
+                        <div id="editor-text-layer" class="editor-text-layer"></div>
+                        <div id="editor-region-selection" class="editor-region-selection" aria-hidden="true"></div>
+                    </div>
+                </div>
+
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <div id="tab-word" class="tab-content">
+        <div class="main-container">
+            <div class="left-panel">
+                <div class="card">
+                    <p class="card-title">1. Chọn file PDF</p>
+                    <p class="editor-hint" style="margin:0 0 6px;">Nhận cả ảnh JPG / PNG / WebP (ảnh chụp, ảnh quét): tự OCR như trang scan.</p>
+                    <input type="file" id="w2d-input" accept="application/pdf,image/jpeg,image/png,image/webp,image/bmp,image/gif" multiple style="display:none">
+                    <button class="btn" onclick="document.getElementById('w2d-input').click()">➕ Chọn một hoặc nhiều file PDF</button>
+                    <p class="editor-hint" style="margin-top:2px;">Hoặc kéo thả file PDF vào khung bên phải. Chuyển đổi ngay trên máy bạn, file không bị gửi đi đâu.</p>
+                </div>
+                <div class="card">
+                    <p class="card-title">2. Tùy chọn giữ định dạng</p>
+                    <div style="margin-bottom:8px;">
+                        <label style="font-size:11px; font-weight:600; color:#555;">Trang cần chuyển (để trống = tất cả):</label>
+                        <input type="text" id="w2d-pages" placeholder="ví dụ: 1-3,5,8">
+                    </div>
+                    <div style="margin-bottom:8px;">
+                        <label style="font-size:11px; font-weight:600; color:#555;">Chế độ ưu tiên chuyển đổi:</label>
+                        <select id="w2d-mode" style="width:100%; height:32px; border:1px solid #cbd5e1; border-radius:4px; padding:0 6px; background:#fff;">
+                            <option value="layout" selected>📐 Ưu tiên giữ bố cục (Bảng biểu, font & cột sát bản gốc - Khuyên dùng)</option>
+                            <option value="flow">✏️ Ưu tiên chỉnh sửa (Đoạn văn liền mạch, dễ gõ tiếp)</option>
+                        </select>
+                    </div>
+                    <label style="font-size:12px; display:flex; align-items:center; gap:6px; cursor:pointer; margin-bottom:4px;">
+                        <input type="checkbox" id="w2d-lattice" checked> Dựng bảng có đường viền thành bảng Word chuẩn
+                    </label>
+                    <label style="font-size:12px; display:flex; align-items:center; gap:6px; cursor:pointer; margin-bottom:4px;">
+                        <input type="checkbox" id="w2d-stream" checked> Dựng bảng không viền (nhận diện theo cột chữ)
+                    </label>
+                    <label style="font-size:12px; display:flex; align-items:center; gap:6px; cursor:pointer; margin-bottom:4px;">
+                        <input type="checkbox" id="w2d-hyphen" checked> Bỏ dấu gạch nối ngắt dòng (chuẩn hóa tiếng Việt)
+                    </label>
+                    <label style="font-size:12px; display:flex; align-items:center; gap:6px; cursor:pointer; margin-bottom:4px;">
+                        <input type="checkbox" id="w2d-autoocr" checked> Tự động OCR trang scan để có chữ sửa được
+                    </label>
+                    <div style="display:flex; gap:6px; margin:0 0 6px 22px;">
+                        <select id="w2d-ocr-lang" style="flex:1; height:28px; border:1px solid #cbd5e1; border-radius:4px; padding:0 6px; background:#fff; font-size:11px;"><option value="vie+eng" selected>Tiếng Việt + Tiếng Anh</option><option value="vie">Tiếng Việt</option><option value="eng">Tiếng Anh</option></select>
+                        <select id="w2d-ocr-dpi" style="flex:1; height:28px; border:1px solid #cbd5e1; border-radius:4px; padding:0 6px; background:#fff; font-size:11px;"><option value="150">150 DPI (nhanh)</option><option value="200" selected>200 DPI (cân bằng)</option><option value="300">300 DPI (chính xác, chậm)</option></select>
+                    </div>
+                    <label style="font-size:12px; display:flex; align-items:center; gap:6px; cursor:pointer; margin:0 0 4px 22px;">
+                        <input type="checkbox" id="w2d-orient" checked> Tự phát hiện trang xoay ngang / lật ngược
+                    </label>
+                    <label style="font-size:12px; display:flex; align-items:center; gap:6px; cursor:pointer; margin:0 0 4px 22px;">
+                        <input type="checkbox" id="w2d-autoflat" checked> Ảnh chụp: tự nắn phẳng và khử bóng đổ
+                    </label>
+                    <label style="font-size:12px; display:flex; align-items:center; gap:6px; cursor:pointer; margin:0 0 4px 22px;">
+                        <input type="checkbox" id="w2d-review"> Rà soát kết quả OCR trước khi xuất (sửa chữ nghi ngờ)
+                    </label>
+                    <p class="editor-hint" style="margin:0 0 6px 22px;">Tự làm thẳng trang scan nghiêng, nhận đường kẻ bảng và dựng lại chữ + bảng để chuyển sang Word. Chạy trên máy bạn; lần đầu cần mạng để tải dữ liệu tiếng Việt.</p>
+                    <div id="w2d-ocr-hint" style="display:none; background:#fef3c7; border:1px solid #f59e0b; border-radius:6px; padding:8px; margin-top:8px; font-size:11px; color:#92400e; line-height:1.4;">
+                        🔍 <b>Phát hiện tài liệu scan:</b> File không có lớp chữ số hóa. Bạn có thể bấm <a href="javascript:void(0)" onclick="switchTab('tab-tools', document.getElementById('nav-tools')); toolsSelect('ocr');" style="color:#b45309; font-weight:bold; text-decoration:underline;">chạy OCR tiếng Việt</a> trước để có thể sửa chữ trong Word.
+                        <br>Hoặc bật “Tự động OCR trang scan” ở trên để tool tự nhận dạng chữ và bảng ngay khi chuyển.
+                    </div>
+                    <p class="editor-hint">Mặc định bật nhận diện bảng giúp bảo toàn bảng biểu và biểu mẫu kế toán. Kiểm tra và xác thực file .docx tự động sau khi tạo.</p>
+                    <details style="margin-top:6px;">
+                        <summary style="font-size:11px; cursor:pointer; color:#555;">Nâng cao: nguồn bộ chuyển đổi</summary>
+                        <input type="text" id="w2d-base" style="margin-top:4px; font-size:11px;" value="https://cdn.jsdelivr.net/npm/@bentopdf/pymupdf-wasm@0.11.16/">
+                        <p class="editor-hint">Bộ chuyển đổi (~55 MB) tải một lần từ mạng rồi được trình duyệt lưu lại. Muốn dùng offline, đặt bộ này trên máy chủ nội bộ rồi nhập địa chỉ vào đây.</p>
+                    </details>
+                </div>
+                <div class="card">
+                    <p class="card-title">3. Chuyển đổi</p>
+                    <button class="btn btn-success" id="w2d-run-btn" disabled>📝 CHUYỂN SANG WORD</button>
+                    <button class="btn" id="w2d-zip-btn" style="display:none;">📦 Tải tất cả (ZIP)</button>
+                    <button class="btn btn-danger" id="w2d-clear-btn" style="display:none;">🧹 Xóa danh sách</button>
+                </div>
+            </div>
+            <div class="right-panel" id="w2d-drop">
+                <div class="preview-header">
+                    <span class="merge-preview-title">DANH SÁCH FILE PDF → WORD</span>
+                </div>
+                <div class="file-list" id="w2d-list" style="margin-top:8px;">
+                    <div style="color:gray; font-style:italic; text-align:center; padding-top:40px;">Chưa chọn file nào. Kéo thả PDF vào đây hoặc bấm "Chọn file PDF".</div>
+                </div>
+                <div id="w2d-progress-wrap" style="display:none; margin-top:10px;">
+                    <div style="height:8px; background:#e1dfdd; border-radius:4px; overflow:hidden;"><div id="w2d-progress-bar" style="height:100%; width:0; background:var(--success); transition:width .2s;"></div></div>
+                    <div id="w2d-status" class="editor-hint" style="margin-top:4px;"></div>
+                    <button type="button" id="w2d-cancel-btn" class="btn btn-small" style="display:none; margin-top:6px; background:#dc2626; color:#fff; border-color:#dc2626;" title="Dừng tác vụ và giải phóng bộ nhớ">⏹ Hủy</button>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <div id="tab-excel" class="tab-content">
+        <div class="main-container">
+            <div class="left-panel">
+                <div class="card">
+                    <p class="card-title">1. Chọn file PDF</p>
+                    <p class="editor-hint" style="margin:0 0 6px;">Nhận cả ảnh JPG / PNG / WebP (ảnh chụp, ảnh quét): tự OCR như trang scan.</p>
+                    <input type="file" id="w2x-input" accept="application/pdf,image/jpeg,image/png,image/webp,image/bmp,image/gif" multiple style="display:none">
+                    <button class="btn" onclick="document.getElementById('w2x-input').click()">➕ Chọn một hoặc nhiều file PDF</button>
+                    <p class="editor-hint" style="margin-top:2px;">Hoặc kéo thả file PDF vào khung bên phải. Chuyển đổi ngay trên máy bạn, file không bị gửi đi đâu.</p>
+                </div>
+                <div class="card">
+                    <p class="card-title">2. Tùy chọn giữ định dạng</p>
+                    <div style="margin-bottom:8px;">
+                        <label style="font-size:11px; font-weight:600; color:#555;">Trang cần chuyển (để trống = tất cả):</label>
+                        <input type="text" id="w2x-pages" placeholder="ví dụ: 1-3,5,8">
+                    </div>
+                    <div style="margin-bottom:8px;">
+                        <label style="font-size:11px; font-weight:600; color:#555;">Cách xếp vào Excel:</label>
+                        <select id="w2x-mode" style="width:100%; height:32px; border:1px solid #cbd5e1; border-radius:4px; padding:0 6px; background:#fff;">
+                            <option value="page">Mỗi trang một sheet (giữ cả chữ và bảng đúng thứ tự)</option>
+                            <option value="table">Mỗi bảng một sheet (chỉ lấy bảng dữ liệu)</option>
+                            <option value="merged">Gộp các bảng cùng định dạng vào 1 sheet liên tục (Báo cáo/Hóa đơn nhiều trang)</option>
+                            <option value="image">Giống PDF gốc 100%: mỗi trang là một ảnh (không sửa được chữ)</option>
+                        </select>
+                    </div>
+                    <div style="margin-bottom:8px;">
+                        <label style="font-size:11px; font-weight:600; color:#555;">Kiểu số trong PDF:</label>
+                        <select id="w2x-num" style="width:100%; height:32px; border:1px solid #cbd5e1; border-radius:4px; padding:0 6px; background:#fff;">
+                            <option value="auto">Tự nhận (1.200.000 hoặc 1,200,000)</option>
+                            <option value="vn">Kiểu Việt Nam (chấm là hàng nghìn, phẩy là thập phân)</option>
+                            <option value="en">Kiểu Anh/Mỹ (phẩy là hàng nghìn, chấm là thập phân)</option>
+                            <option value="text">Giữ nguyên là chữ, không đổi thành số</option>
+                        </select>
+                    </div>
+                    <label style="font-size:12px; display:flex; align-items:center; gap:6px; cursor:pointer; margin-bottom:4px;">
+                        <input type="checkbox" id="w2x-stream" checked> Dò cả bảng không có đường viền (căn theo cột số liệu)
+                    </label>
+                    <label style="font-size:12px; display:flex; align-items:center; gap:6px; cursor:pointer; margin-bottom:4px;">
+                        <input type="checkbox" id="w2x-img" checked> Giữ hình ảnh (logo, chữ ký, con dấu, ảnh sản phẩm, hình vẽ vector)
+                    </label>
+                    <label style="font-size:12px; display:flex; align-items:center; gap:6px; cursor:pointer; margin-bottom:4px;">
+                        <input type="checkbox" id="w2x-fit" checked> Thu vừa một trang ngang khi in
+                    </label>
+                    <label style="font-size:12px; display:flex; align-items:center; gap:6px; cursor:pointer; margin-bottom:4px;">
+                        <input type="checkbox" id="w2x-autoocr" checked> Tự động OCR trang scan để có chữ sửa được
+                    </label>
+                    <div style="display:flex; gap:6px; margin:0 0 6px 22px;">
+                        <select id="w2x-ocr-lang" style="flex:1; height:28px; border:1px solid #cbd5e1; border-radius:4px; padding:0 6px; background:#fff; font-size:11px;"><option value="vie+eng" selected>Tiếng Việt + Tiếng Anh</option><option value="vie">Tiếng Việt</option><option value="eng">Tiếng Anh</option></select>
+                        <select id="w2x-ocr-dpi" style="flex:1; height:28px; border:1px solid #cbd5e1; border-radius:4px; padding:0 6px; background:#fff; font-size:11px;"><option value="150">150 DPI (nhanh)</option><option value="200" selected>200 DPI (cân bằng)</option><option value="300">300 DPI (chính xác, chậm)</option></select>
+                    </div>
+                    <label style="font-size:12px; display:flex; align-items:center; gap:6px; cursor:pointer; margin:0 0 4px 22px;">
+                        <input type="checkbox" id="w2x-orient" checked> Tự phát hiện trang xoay ngang / lật ngược
+                    </label>
+                    <label style="font-size:12px; display:flex; align-items:center; gap:6px; cursor:pointer; margin:0 0 4px 22px;">
+                        <input type="checkbox" id="w2x-autoflat" checked> Ảnh chụp: tự nắn phẳng và khử bóng đổ
+                    </label>
+                    <label style="font-size:12px; display:flex; align-items:center; gap:6px; cursor:pointer; margin:0 0 4px 22px;">
+                        <input type="checkbox" id="w2x-review"> Rà soát kết quả OCR trước khi xuất (sửa chữ nghi ngờ)
+                    </label>
+                    <p class="editor-hint" style="margin:0 0 6px 22px;">Tự làm thẳng trang scan nghiêng, nhận đường kẻ bảng và dựng lại số liệu + bảng để đưa vào Excel (không dùng với chế độ “Giống PDF gốc”). Chạy trên máy bạn; lần đầu cần mạng để tải dữ liệu tiếng Việt.</p>
+                    <div id="w2x-ocr-hint" style="display:none; background:#fef3c7; border:1px solid #f59e0b; border-radius:6px; padding:8px; margin-top:8px; font-size:11px; color:#92400e; line-height:1.4;">
+                        🔍 <b>Phát hiện tài liệu scan:</b> Không tìm thấy lớp chữ điện tử để dựng bảng. Bạn nên <a href="javascript:void(0)" onclick="switchTab('tab-tools', document.getElementById('nav-tools')); toolsSelect('ocr');" style="color:#b45309; font-weight:bold; text-decoration:underline;">chạy OCR trước</a>.
+                        <br>Hoặc bật “Tự động OCR trang scan” ở trên để tool tự nhận dạng chữ và bảng ngay khi chuyển.
+                    </div>
+                    <p class="editor-hint">Giữ trọn vẹn số 0 ở đầu (mã hàng, CCCD, số TK), số âm kế toán (1.234.567), tỷ lệ %, tiền tệ và định dạng ngày tháng.</p>
+                    <details style="margin-top:6px;">
+                        <summary style="font-size:11px; cursor:pointer; color:#555;">Nâng cao: nguồn bộ chuyển đổi</summary>
+                        <input type="text" id="w2x-base" style="margin-top:4px; font-size:11px;" value="https://cdn.jsdelivr.net/npm/@bentopdf/pymupdf-wasm@0.11.16/">
+                        <p class="editor-hint">Dùng chung bộ chuyển đổi với tab PDF → Word (~55 MB, tải một lần). Ghi Excel cần thêm thư viện ExcelJS tải từ mạng.</p>
+                    </details>
+                </div>
+                <div class="card">
+                    <p class="card-title">3. Chuyển đổi</p>
+                    <button class="btn btn-success" id="w2x-run-btn" disabled>📊 CHUYỂN SANG EXCEL</button>
+                    <button class="btn" id="w2x-zip-btn" style="display:none;">📦 Tải tất cả (ZIP)</button>
+                    <button class="btn btn-danger" id="w2x-clear-btn" style="display:none;">🧹 Xóa danh sách</button>
+                </div>
+            </div>
+            <div class="right-panel" id="w2x-drop">
+                <div class="preview-header">
+                    <span class="merge-preview-title">DANH SÁCH FILE PDF → EXCEL</span>
+                </div>
+                <div class="file-list" id="w2x-list" style="margin-top:8px;">
+                    <div style="color:gray; font-style:italic; text-align:center; padding-top:40px;">Chưa chọn file nào. Kéo thả PDF vào đây hoặc bấm "Chọn file PDF".</div>
+                </div>
+                <div id="w2x-progress-wrap" style="display:none; margin-top:10px;">
+                    <div style="height:8px; background:#e1dfdd; border-radius:4px; overflow:hidden;"><div id="w2x-progress-bar" style="height:100%; width:0; background:var(--success); transition:width .2s;"></div></div>
+                    <div id="w2x-status" class="editor-hint" style="margin-top:4px;"></div>
+                    <button type="button" id="w2x-cancel-btn" class="btn btn-small" style="display:none; margin-top:6px; background:#dc2626; color:#fff; border-color:#dc2626;" title="Dừng tác vụ và giải phóng bộ nhớ">⏹ Hủy</button>
+                </div>
+            </div>
+        </div>
+    </div>
+
+<div id="tab-tools" class="tab-content">
+        <div class="main-container">
+            <div class="left-panel">
+                <div class="card">
+                    <p class="card-title">1. Chọn công cụ</p>
+                    <select id="tl-tool" class="tl-in">
+                        <optgroup label="⚡ Tự động hóa liên hoàn">
+                            <option value="pipeline">⚡ Chuỗi liên hoàn (Bỏ trang trắng + Canh lề + Đánh số... 1 lần)</option>
+                        </optgroup>
+                        <optgroup label="Trang &amp; file">
+                            <option value="split">✂️ Tách file PDF</option>
+                            <option value="compress">🗜️ Nén PDF (giảm dung lượng)</option>
+                            <option value="margin">📐 Canh lề trang (Margin chuẩn NĐ 30, đóng gáy...)</option>
+                            <option value="blank">🧽 Loại bỏ trang trắng</option>
+                        </optgroup>
+                        <optgroup label="Chuyển đổi">
+                            <option value="pdf2img">🖼️ PDF → Ảnh (PNG/JPG)</option>
+                            <option value="img2pdf">📄 Ảnh → PDF</option>
+                            <option value="ocr">🔍 OCR: PDF scan → PDF tìm kiếm được</option>
+                        </optgroup>
+                        <optgroup label="Biểu mẫu &amp; Chữ ký &amp; Bảo mật">
+                            <option value="sign">✍️ Ký tên PDF (Chữ ký điện tử / vẽ / ảnh)</option>
+                            <option value="form">📝 Điền form PDF (AcroForm)</option>
+                            <option value="redact">🛡️ Che thông tin nhạy cảm (Redact)</option>
+                            <option value="protect">🔒 Đặt / gỡ mật khẩu</option>
+                            <option value="meta">🧹 Xóa / sửa metadata</option>
+                        </optgroup>
+                        <optgroup label="Đánh dấu">
+                            <option value="watermark">💧 Chèn watermark</option>
+                            <option value="pagenum">🔢 Đánh số trang</option>
+                            <option value="bookmark">🔖 Tạo mục lục (bookmark)</option>
+                        </optgroup>
+                    </select>
+                    <p class="editor-hint" id="tl-hint" style="margin-top:4px;"></p>
+                </div>
+                <div class="card">
+                    <p class="card-title">2. Chọn file</p>
+                    <input type="file" id="tl-input" accept="application/pdf" multiple style="display:none">
+                    <button class="btn" id="tl-pick-btn">➕ Chọn file PDF</button>
+                    <p class="editor-hint" style="margin-top:2px;">Hoặc kéo thả vào khung bên phải. Mọi thao tác chạy ngay trên máy bạn, file không bị gửi đi đâu.</p>
+                </div>
+                <div class="card">
+                    <p class="card-title">3. Tùy chọn</p>
+
+                    <div class="tl-opts" data-tool="pipeline">
+                        <p style="font-size:12px; color:#475569; margin:0 0 8px; line-height:1.4;">
+                            Tích chọn các bước bạn muốn xử lý trên file (chạy liên hoàn 1 lần ra file hoàn chỉnh):
+                        </p>
+
+                        <div class="pipe-steps" style="display:flex; flex-direction:column; gap:6px;">
+
+                            <!-- Bước 1: Loại bỏ trang trắng -->
+                            <div class="tl-card-sub" style="border:1px solid #cbd5e1; border-radius:6px; padding:8px 10px; background:#fff;">
+                                <div style="display:flex; justify-content:space-between; align-items:center;">
+                                    <label class="tl-ck" style="font-weight:600; margin:0; cursor:pointer;">
+                                        <input type="checkbox" id="tl-pipe-blank-en" checked> 1. 🧽 Loại bỏ trang trắng
+                                    </label>
+                                    <button type="button" class="btn btn-small" onclick="togglePipeOpt('pipe-blank-opts', this)" style="width:auto; padding:1px 6px; font-size:10px;">⚙️ Tùy chọn</button>
+                                </div>
+                                <div id="pipe-blank-opts" style="display:none; margin-top:6px; padding-top:6px; border-top:1px dashed #e2e8f0;">
+                                    <label class="tl-lb">Độ nhạy nhận biết:</label>
+                                    <select id="tl-pipe-blank-sens" class="tl-in">
+                                        <option value="normal" selected>Thường (khuyên dùng)</option>
+                                        <option value="strict">Chặt: chỉ xóa trang trắng 100%</option>
+                                        <option value="loose">Lỏng: xóa cả trang chỉ có vài chấm/số trang</option>
+                                    </select>
+                                    <label class="tl-lb">Bỏ qua mép trang scan (mm):</label>
+                                    <input type="number" id="tl-pipe-blank-margin" class="tl-in" min="0" max="40" value="0">
+                                </div>
+                            </div>
+
+                            <!-- Bước 2: Canh lề trang -->
+                            <div class="tl-card-sub" style="border:1px solid #cbd5e1; border-radius:6px; padding:8px 10px; background:#fff;">
+                                <div style="display:flex; justify-content:space-between; align-items:center;">
+                                    <label class="tl-ck" style="font-weight:600; margin:0; cursor:pointer;">
+                                        <input type="checkbox" id="tl-pipe-margin-en" checked> 2. 📐 Canh lề trang (Margin)
+                                    </label>
+                                    <button type="button" class="btn btn-small" onclick="togglePipeOpt('pipe-margin-opts', this)" style="width:auto; padding:1px 6px; font-size:10px;">⚙️ Tùy chọn</button>
+                                </div>
+                                <div id="pipe-margin-opts" style="display:none; margin-top:6px; padding-top:6px; border-top:1px dashed #e2e8f0;">
+                                    <label class="tl-lb">Mẫu canh lề:</label>
+                                    <select id="tl-pipe-mg-preset" class="tl-in" onchange="pipeApplyMarginPreset(this.value)">
+                                        <option value="nd30" selected>🇻🇳 Nghị định 30/2020 (Trái 30, Phải 15, Trên 20, Dưới 20 mm)</option>
+                                        <option value="book">📖 Đóng gáy sách (Gáy 30mm, Ngoài 15mm, đảo trang chẵn)</option>
+                                        <option value="thesis">🎓 Luận văn / Đồ án (Trái 35mm, Phải 20mm, Trên 20mm, Dưới 20mm)</option>
+                                        <option value="equal15">🔲 Lề đều 15 mm</option>
+                                        <option value="equal20">🔲 Lề đều 20 mm</option>
+                                        <option value="custom">Tùy chỉnh...</option>
+                                    </select>
+                                    <div class="tl-grid2">
+                                        <div><label class="tl-lb">Trái (mm):</label><input type="number" id="tl-pipe-mg-left" class="tl-in" value="30"></div>
+                                        <div><label class="tl-lb">Phải (mm):</label><input type="number" id="tl-pipe-mg-right" class="tl-in" value="15"></div>
+                                    </div>
+                                    <div class="tl-grid2">
+                                        <div><label class="tl-lb">Trên (mm):</label><input type="number" id="tl-pipe-mg-top" class="tl-in" value="20"></div>
+                                        <div><label class="tl-lb">Dưới (mm):</label><input type="number" id="tl-pipe-mg-bottom" class="tl-in" value="20"></div>
+                                    </div>
+                                    <label class="tl-ck"><input type="checkbox" id="tl-pipe-mg-mirror"> 📖 Đảo lề trang chẵn (in 2 mặt / đóng gáy)</label>
+                                </div>
+                            </div>
+
+                            <!-- Bước 3: Đánh số trang -->
+                            <div class="tl-card-sub" style="border:1px solid #cbd5e1; border-radius:6px; padding:8px 10px; background:#fff;">
+                                <div style="display:flex; justify-content:space-between; align-items:center;">
+                                    <label class="tl-ck" style="font-weight:600; margin:0; cursor:pointer;">
+                                        <input type="checkbox" id="tl-pipe-pagenum-en"> 3. 🔢 Đánh số trang
+                                    </label>
+                                    <button type="button" class="btn btn-small" onclick="togglePipeOpt('pipe-pagenum-opts', this)" style="width:auto; padding:1px 6px; font-size:10px;">⚙️ Tùy chọn</button>
+                                </div>
+                                <div id="pipe-pagenum-opts" style="display:none; margin-top:6px; padding-top:6px; border-top:1px dashed #e2e8f0;">
+                                    <label class="tl-lb">Định dạng:</label>
+                                    <select id="tl-pipe-pn-fmt" class="tl-in">
+                                        <option value="{n}">1, 2, 3...</option>
+                                        <option value="{n}/{N}">1/10, 2/10...</option>
+                                        <option value="Trang {n}">Trang 1, Trang 2...</option>
+                                        <option value="- {n} -">- 1 -, - 2 -...</option>
+                                    </select>
+                                    <div class="tl-grid2">
+                                        <div>
+                                            <label class="tl-lb">Vị trí:</label>
+                                            <select id="tl-pipe-pn-pos" class="tl-in">
+                                                <option value="bc" selected>Dưới, giữa</option>
+                                                <option value="br">Dưới, phải</option>
+                                                <option value="tc">Trên, giữa</option>
+                                                <option value="tr">Trên, phải</option>
+                                            </select>
+                                        </div>
+                                        <div>
+                                            <label class="tl-lb">Cỡ chữ (pt):</label>
+                                            <input type="number" id="tl-pipe-pn-size" class="tl-in" value="11">
+                                        </div>
+                                    </div>
+                                    <div class="tl-grid2">
+                                        <div><label class="tl-lb">Từ trang:</label><input type="number" id="tl-pipe-pn-from" class="tl-in" value="1"></div>
+                                        <div><label class="tl-lb">Số đầu:</label><input type="number" id="tl-pipe-pn-start" class="tl-in" value="1"></div>
+                                    </div>
+                                </div>
+                            </div>
+
+                            <!-- Bước 4: Chèn Watermark -->
+                            <div class="tl-card-sub" style="border:1px solid #cbd5e1; border-radius:6px; padding:8px 10px; background:#fff;">
+                                <div style="display:flex; justify-content:space-between; align-items:center;">
+                                    <label class="tl-ck" style="font-weight:600; margin:0; cursor:pointer;">
+                                        <input type="checkbox" id="tl-pipe-watermark-en"> 4. 💧 Chèn Watermark
+                                    </label>
+                                    <button type="button" class="btn btn-small" onclick="togglePipeOpt('pipe-wm-opts', this)" style="width:auto; padding:1px 6px; font-size:10px;">⚙️ Tùy chọn</button>
+                                </div>
+                                <div id="pipe-wm-opts" style="display:none; margin-top:6px; padding-top:6px; border-top:1px dashed #e2e8f0;">
+                                    <label class="tl-lb">Nội dung chữ:</label>
+                                    <input type="text" id="tl-pipe-wm-text" class="tl-in" value="BẢN SAO">
+                                    <div class="tl-grid2">
+                                        <div><label class="tl-lb">Cỡ chữ:</label><input type="number" id="tl-pipe-wm-size" class="tl-in" value="60"></div>
+                                        <div><label class="tl-lb">Độ mờ (%):</label><input type="number" id="tl-pipe-wm-op" class="tl-in" value="25"></div>
+                                    </div>
+                                </div>
+                            </div>
+
+                            <!-- Bước 5: Nén PDF -->
+                            <div class="tl-card-sub" style="border:1px solid #cbd5e1; border-radius:6px; padding:8px 10px; background:#fff;">
+                                <div style="display:flex; justify-content:space-between; align-items:center;">
+                                    <label class="tl-ck" style="font-weight:600; margin:0; cursor:pointer;">
+                                        <input type="checkbox" id="tl-pipe-compress-en"> 5. 🗜️ Nén PDF (Giảm dung lượng)
+                                    </label>
+                                    <button type="button" class="btn btn-small" onclick="togglePipeOpt('pipe-comp-opts', this)" style="width:auto; padding:1px 6px; font-size:10px;">⚙️ Tùy chọn</button>
+                                </div>
+                                <div id="pipe-comp-opts" style="display:none; margin-top:6px; padding-top:6px; border-top:1px dashed #e2e8f0;">
+                                    <label class="tl-lb">Mức nén:</label>
+                                    <select id="tl-pipe-comp-level" class="tl-in">
+                                        <option value="auto" selected>Tự động (nhỏ nhất)</option>
+                                        <option value="balanced">Cân bằng (khuyên dùng)</option>
+                                        <option value="light">Nhẹ (giữ nét cao)</option>
+                                        <option value="strong">Mạnh (ảnh nhỏ hơn)</option>
+                                        <option value="extreme">Cực mạnh (nhỏ nhất)</option>
+                                        <option value="raster">Siêu nén (trang thành ảnh, vẫn tìm kiếm được)</option>
+                                    </select>
+                                </div>
+                            </div>
+
+                            <!-- Bước 6: Đặt mật khẩu -->
+                            <div class="tl-card-sub" style="border:1px solid #cbd5e1; border-radius:6px; padding:8px 10px; background:#fff;">
+                                <div style="display:flex; justify-content:space-between; align-items:center;">
+                                    <label class="tl-ck" style="font-weight:600; margin:0; cursor:pointer;">
+                                        <input type="checkbox" id="tl-pipe-protect-en"> 6. 🔒 Đặt mật khẩu bảo vệ
+                                    </label>
+                                    <button type="button" class="btn btn-small" onclick="togglePipeOpt('pipe-pw-opts', this)" style="width:auto; padding:1px 6px; font-size:10px;">⚙️ Tùy chọn</button>
+                                </div>
+                                <div id="pipe-pw-opts" style="display:none; margin-top:6px; padding-top:6px; border-top:1px dashed #e2e8f0;">
+                                    <label class="tl-lb">Mật khẩu mở file:</label>
+                                    <input type="password" id="tl-pipe-pw-user" class="tl-in" placeholder="Nhập mật khẩu">
+                                </div>
+                            </div>
+
+                        </div>
+                    </div>
+
+                    <div class="tl-opts" data-tool="split">
+                        <label class="tl-lb">Cách tách:</label>
+                        <select id="tl-split-mode" class="tl-in">
+                            <option value="ranges">Theo khoảng trang (mỗi khoảng một file)</option>
+                            <option value="every">Cứ N trang một file</option>
+                            <option value="each">Mỗi trang một file</option>
+                            <option value="extract">Trích các trang đã chọn thành một file</option>
+                        </select>
+                        <div id="tl-split-ranges-row">
+                            <label class="tl-lb">Trang / khoảng trang:</label>
+                            <input type="text" id="tl-split-ranges" class="tl-in" placeholder="ví dụ: 1-3, 4-6, 9">
+                            <p class="editor-hint">Với "theo khoảng trang", mỗi mục cách nhau dấu phẩy sẽ ra một file riêng. Với "trích", các trang gom chung một file.</p>
+                        </div>
+                        <div id="tl-split-n-row" style="display:none;">
+                            <label class="tl-lb">Số trang mỗi file (N):</label>
+                            <input type="number" id="tl-split-n" class="tl-in" min="1" value="10">
+                        </div>
+                    </div>
+
+                    <div class="tl-opts" data-tool="margin">
+                        <label class="tl-lb">Mẫu canh lề chuẩn:</label>
+                        <select id="tl-mg-preset" class="tl-in">
+                            <option value="nd30" selected>🇻🇳 Nghị định 30/2020/NĐ-CP (Chuẩn hành chính: Trái 30 - Phải 15 - Trên 20 - Dưới 20 mm)</option>
+                            <option value="book">📖 Đóng gáy sách (Lề gáy 30mm, lề ngoài 15mm, tự đảo trang chẵn/lẻ)</option>
+                            <option value="thesis">🎓 Luận văn / Đồ án (Trái 35mm, Phải 20mm, Trên 20mm, Dưới 20mm)</option>
+                            <option value="equal15">🔲 Lề đều 15 mm bốn phía</option>
+                            <option value="equal20">🔲 Lề đều 20 mm bốn phía</option>
+                            <option value="standard1in">🌐 Chuẩn Quốc tế (1 inch = 25.4 mm bốn phía)</option>
+                            <option value="narrow">📏 Lề hẹp (12.7 mm = 0.5 inch)</option>
+                            <option value="custom">✍️ Tùy chỉnh tự do...</option>
+                        </select>
+
+                        <div class="tl-grid2">
+                            <div>
+                                <label class="tl-lb">Đơn vị đo:</label>
+                                <select id="tl-mg-unit" class="tl-in">
+                                    <option value="mm" selected>Milimét (mm)</option>
+                                    <option value="cm">Xentimét (cm)</option>
+                                    <option value="inch">Inch (in)</option>
+                                    <option value="pt">Điểm (pt)</option>
+                                </select>
+                            </div>
+                            <div>
+                                <label class="tl-lb">Phương thức canh lề:</label>
+                                <select id="tl-mg-mode" class="tl-in">
+                                    <option value="scale" selected>Thu nhỏ vừa khổ gốc (Khuyên dùng)</option>
+                                    <option value="expand">Mở rộng kích thước trang</option>
+                                    <option value="a4">Ép về chuẩn khổ A4</option>
+                                </select>
+                            </div>
+                        </div>
+
+                        <div class="tl-card-sub" style="border:1px solid #cbd5e1; border-radius:6px; padding:8px 10px; margin-bottom:8px; background:#f8fafc;">
+                            <div style="font-size:11px; font-weight:700; color:var(--primary, #0078d4); margin-bottom:6px; display:flex; justify-content:space-between; align-items:center;">
+                                <span>📐 KÍCH THƯỚC LỀ</span>
+                                <span id="tl-mg-unit-badge" style="font-size:10px; font-weight:normal; background:#e2e8f0; padding:1px 5px; border-radius:3px;">mm</span>
+                            </div>
+                            <div class="tl-grid2">
+                                <div>
+                                    <label class="tl-lb" id="tl-mg-lb-left">Lề Trái (Left):</label>
+                                    <input type="number" id="tl-mg-left" class="tl-in" min="0" max="200" step="0.5" value="30">
+                                </div>
+                                <div>
+                                    <label class="tl-lb" id="tl-mg-lb-right">Lề Phải (Right):</label>
+                                    <input type="number" id="tl-mg-right" class="tl-in" min="0" max="200" step="0.5" value="15">
+                                </div>
+                            </div>
+                            <div class="tl-grid2">
+                                <div>
+                                    <label class="tl-lb">Lề Trên (Top):</label>
+                                    <input type="number" id="tl-mg-top" class="tl-in" min="0" max="200" step="0.5" value="20">
+                                </div>
+                                <div>
+                                    <label class="tl-lb">Lề Dưới (Bottom):</label>
+                                    <input type="number" id="tl-mg-bottom" class="tl-in" min="0" max="200" step="0.5" value="20">
+                                </div>
+                            </div>
+                        </div>
+
+                        <label class="tl-ck" style="font-weight:600;">
+                            <input type="checkbox" id="tl-mg-mirror"> 📖 Đảo lề trang chẵn (in 2 mặt / đóng gáy sách)
+                        </label>
+                        <p class="editor-hint" style="margin-top:-2px; margin-bottom:6px;">Trang lẻ (1, 3, 5...): lề trái là gáy sách; Trang chẵn (2, 4, 6...): lề phải là gáy sách.</p>
+
+                        <label class="tl-ck" style="font-weight:600; color:#0369a1;">
+                            <input type="checkbox" id="tl-mg-trim-whitespace" checked> 🎯 Tự nhận diện nội dung (bỏ lề trắng cũ để lề đo ra đúng số mm bạn nhập)
+                        </label>
+                        <p class="editor-hint" style="margin-top:-2px; margin-bottom:6px;">Tự động cắt lề trắng cũ của tài liệu trước khi đặt lề mới, tránh bị cộng dồn mép giấy làm chữ nhỏ đi.</p>
+
+                        <div class="tl-grid2">
+                            <div>
+                                <label class="tl-lb">Căn chỉnh nội dung:</label>
+                                <select id="tl-mg-align" class="tl-in">
+                                    <option value="center" selected>Chính giữa vùng lề</option>
+                                    <option value="top">Căn sát lề trên</option>
+                                    <option value="bottom">Căn sát lề dưới</option>
+                                </select>
+                            </div>
+                            <div>
+                                <label class="tl-lb">Phạm vi trang:</label>
+                                <select id="tl-mg-scope" class="tl-in">
+                                    <option value="all" selected>Tất cả các trang</option>
+                                    <option value="odd">Chỉ trang lẻ (1, 3, 5...)</option>
+                                    <option value="even">Chỉ trang chẵn (2, 4, 6...)</option>
+                                    <option value="custom">Khoảng trang tùy chọn</option>
+                                </select>
+                            </div>
+                        </div>
+                        <div id="tl-mg-pages-row" style="display:none;">
+                            <label class="tl-lb">Các trang áp dụng:</label>
+                            <input type="text" id="tl-mg-pages" class="tl-in" placeholder="ví dụ: 1-5, 8, 12">
+                        </div>
+
+                        <!-- Khung xem trước trực quan -->
+                        <div class="tl-card-sub" style="margin-top:6px; border:1px solid #cbd5e1; border-radius:6px; padding:8px; background:#f8fafc;">
+                            <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:4px;">
+                                <span style="font-size:11px; font-weight:700; color:#334155;">👁️ MÔ PHỎNG LỀ TRỰC QUAN</span>
+                                <span id="tl-mg-preview-info" style="font-size:10px; color:#64748b;">Xem trước khổ A4</span>
+                            </div>
+                            <div id="tl-mg-preview-wrap" style="display:flex; justify-content:center; align-items:center; height:150px; background:#e2e8f0; border:1px solid #cbd5e1; border-radius:4px; position:relative; overflow:hidden;">
+                                <canvas id="tl-mg-preview-cv" width="120" height="170" style="max-height:140px; box-shadow:0 2px 6px rgba(0,0,0,0.15); border-radius:2px;"></canvas>
+                            </div>
+                            <div style="display:flex; justify-content:space-between; align-items:center; margin-top:4px;">
+                                <span style="font-size:10px; color:#64748b;" id="tl-mg-preview-sub">Tỉ lệ co: 100%</span>
+                                <button type="button" id="tl-mg-toggle-page-btn" class="btn" style="width:auto; padding:1px 6px; font-size:10px; display:none;">Đổi xem trang chẵn</button>
+                            </div>
+                        </div>
+                    </div>
+
+                    <div class="tl-opts" data-tool="blank">
+                        <label class="tl-lb">Độ nhạy khi nhận biết trang trắng:</label>
+                        <select id="tl-blank-sens" class="tl-in">
+                            <option value="strict">Chặt: chỉ bỏ trang trắng hoàn toàn</option>
+                            <option value="normal" selected>Thường: bỏ cả trang có vài chấm bụi, nhiễu scan nhẹ</option>
+                            <option value="loose">Lỏng: bỏ cả trang chỉ còn số trang hoặc vài nét nhỏ</option>
+                        </select>
+                        <label class="tl-lb">Bỏ qua vùng sát mép trang (mm):</label>
+                        <input type="number" id="tl-blank-margin" class="tl-in" min="0" max="40" value="0">
+                        <p class="editor-hint" style="margin-top:4px;">Nên đặt 5-10 mm nếu bản scan có viền đen, bóng đổ hoặc dấu bấm ghim ở mép. Trang bị bỏ được liệt kê ngay dưới tên file, hãy xem lại kết quả trước khi dùng.</p>
+                    </div>
+
+                    <div class="tl-opts" data-tool="compress">
+                        <label class="tl-lb">Phương thức nén (3 chế độ chuẩn iLovePDF):</label>
+                        <select id="tl-comp-level" class="tl-in" onchange="window.onCompressLevelChange && window.onCompressLevelChange(this.value)">
+                            <option value="auto" selected>🧠 Tự động (khuyên dùng): thử nhiều cách, lấy file nhỏ nhất</option>
+                            <option value="preserve">🛡️ Chế độ A: Nén bảo toàn nội dung (Giữ 100% vector & chữ, tối ưu cấu trúc)</option>
+                            <option value="balanced">⚖️ Chế độ B: Nén cân bằng (Khuyên dùng - Nén ảnh nhúng, giữ nét chữ)</option>
+                            <option value="strong">⚡ Chế độ C: Nén mạnh (ảnh ~110 dpi, giảm dung lượng nhiều)</option>
+                            <option value="extreme">🔥 Nén cực mạnh (ảnh ~72 dpi, nhỏ nhất, chất lượng ảnh thấp hơn)</option>
+                            <option value="raster">🚀 Siêu nén: chuyển trang thành ảnh (vẫn tìm kiếm/copy được chữ)</option>
+                        </select>
+                        <div id="tl-comp-raster-warn" style="display:none; background:#fff1f2; border:1px solid #f43f5e; border-radius:6px; padding:8px 10px; margin-top:8px; font-size:11px; color:#9f1239; line-height:1.4;">
+                            ⚠️ <b>Siêu nén:</b> chuyển mỗi trang thành ảnh JPEG (mozjpeg) nên không còn vector, liên kết hay bookmark; chữ vẫn tìm kiếm và copy được nhờ lớp chữ ẩn (độ khớp vị trí có thể lệch nhẹ). Phù hợp tài liệu scan hoặc file rất nặng.</div>
+                        <div id="tl-comp-analysis" style="display:none; background:#f0fdf4; border:1px solid #86efac; border-radius:6px; padding:8px 10px; margin-top:8px; font-size:11px; color:#166534; line-height:1.4;">
+                            <div style="font-weight:700; display:flex; align-items:center; gap:6px;">📊 PHÂN TÍCH TÀI LIỆU TRƯỚC KHI NÉN</div>
+                            <div id="tl-comp-analysis-text" style="margin-top:4px; font-size:11px; color:#1e293b;">Đang đọc cấu trúc file...</div>
+                        </div>
+                        <p class="editor-hint" style="margin-top:6px;">
+                            • <b>Chế độ A:</b> Nén luồng dữ liệu, dọn đối tượng thừa, bảo toàn 100% chữ & vector.<br>
+                            • <b>Chế độ B:</b> Nén lại ảnh nhúng độ phân giải cao, chất lượng đọc tài liệu sắc nét.<br>
+                            • <b>Chế độ C:</b> Giảm kích thước ảnh sâu hơn cho nhu cầu gửi mail nhanh.<br>
+                            <i>* Nếu file sau nén không nhỏ hơn file gốc, hệ thống sẽ tự động giữ nguyên file gốc để tránh phình to dung lượng.</i>
+                        </p>
+                    </div>
+
+                    <div class="tl-opts" data-tool="pdf2img">
+                        <label class="tl-lb">Định dạng:</label>
+                        <select id="tl-p2i-fmt" class="tl-in"><option value="image/png">PNG (nét, nền trong suốt không có)</option><option value="image/jpeg">JPG (nhẹ hơn)</option></select>
+                        <label class="tl-lb">Độ phân giải:</label>
+                        <select id="tl-p2i-dpi" class="tl-in"><option value="72">72 DPI (xem màn hình)</option><option value="110">110 DPI</option><option value="150" selected>150 DPI (cân bằng)</option><option value="200">200 DPI</option><option value="300">300 DPI (in ấn)</option></select>
+                        <label class="tl-lb">Trang cần xuất (trống = tất cả):</label>
+                        <input type="text" id="tl-p2i-pages" class="tl-in" placeholder="ví dụ: 1-3,5">
+                    </div>
+
+                    <div class="tl-opts" data-tool="img2pdf">
+                        <label class="tl-lb">Khổ trang:</label>
+                        <select id="tl-i2p-size" class="tl-in">
+                            <option value="a4auto">A4, tự chọn dọc/ngang theo ảnh</option>
+                            <option value="a4p">A4 dọc</option>
+                            <option value="a4l">A4 ngang</option>
+                            <option value="letter">Letter (dọc/ngang tự chọn)</option>
+                            <option value="fit">Đúng kích thước từng ảnh</option>
+                        </select>
+                        <label class="tl-lb">Lề (mm):</label>
+                        <input type="number" id="tl-i2p-margin" class="tl-in" min="0" max="50" value="0">
+                        <p class="editor-hint">Thứ tự trang theo thứ tự danh sách bên phải (dùng nút ↑ ↓ để đổi). Tất cả ảnh gộp thành một file PDF.</p>
+                    </div>
+
+                    <div class="tl-opts" data-tool="ocr">
+                        <label class="tl-lb">Ngôn ngữ nhận dạng:</label>
+                        <select id="tl-ocr-lang" class="tl-in"><option value="vie+eng" selected>Tiếng Việt + Tiếng Anh</option><option value="vie">Tiếng Việt</option><option value="eng">Tiếng Anh</option></select>
+                        <label class="tl-lb">Độ phân giải quét:</label>
+                        <select id="tl-ocr-dpi" class="tl-in"><option value="150">150 DPI (nhanh)</option><option value="200" selected>200 DPI (cân bằng)</option><option value="300">300 DPI (chính xác, chậm)</option></select>
+                        <label class="tl-lb">Xử lý ảnh trước khi nhận dạng:</label>
+                        <select id="tl-ocr-prep" class="tl-in"><option value="auto" selected>Tự động làm rõ ảnh scan mờ (khuyên dùng)</option><option value="off">Giữ nguyên ảnh</option></select>
+                        <label class="tl-lb">Kết quả:</label>
+                        <select id="tl-ocr-out" class="tl-in"><option value="pdf">PDF tìm kiếm được (giữ nguyên hình ảnh gốc)</option><option value="txt">Chỉ file văn bản .txt</option><option value="both">Cả hai</option></select>
+                        <label class="tl-lb">Trang cần OCR (trống = tất cả):</label>
+                        <input type="text" id="tl-ocr-pages" class="tl-in" placeholder="ví dụ: 1-5">
+                        <p class="editor-hint">Chữ nhận dạng được đặt vô hình đè lên ảnh scan, nên bạn tìm kiếm, chọn và copy chữ được. Sau khi OCR, dùng file kết quả ở các tab PDF → Word / Excel / So sánh. Lần đầu cần tải dữ liệu nhận dạng (khoảng 15 MB), sau đó được lưu lại trong trình duyệt.</p>
+                    </div>
+
+                    <div class="tl-opts" data-tool="protect">
+                        <label class="tl-lb">Thao tác:</label>
+                        <select id="tl-pw-mode" class="tl-in"><option value="set">Đặt mật khẩu (mã hóa AES-256)</option><option value="remove">Gỡ mật khẩu</option></select>
+                        <div id="tl-pw-set">
+                            <label class="tl-lb">Mật khẩu mở file:</label>
+                            <input type="password" id="tl-pw-user" class="tl-in" autocomplete="new-password" placeholder="để trống nếu chỉ muốn hạn chế quyền">
+                            <label class="tl-lb">Mật khẩu chủ (để đổi quyền, tùy chọn):</label>
+                            <input type="password" id="tl-pw-owner" class="tl-in" autocomplete="new-password">
+                            <label class="tl-lb">Cho phép:</label>
+                            <label class="tl-ck"><input type="checkbox" id="tl-pw-print" checked> In</label>
+                            <label class="tl-ck"><input type="checkbox" id="tl-pw-copy" checked> Sao chép chữ</label>
+                            <label class="tl-ck"><input type="checkbox" id="tl-pw-edit"> Chỉnh sửa, ghi chú</label>
+                        </div>
+                        <div id="tl-pw-rm" style="display:none;">
+                            <label class="tl-lb">Mật khẩu hiện tại (nếu có):</label>
+                            <input type="password" id="tl-pw-cur" class="tl-in" autocomplete="off">
+                            <p class="editor-hint">Cần biết mật khẩu mở file. Tool không bẻ khóa mật khẩu.</p>
+                        </div>
+                        <details style="margin-top:6px;">
+                            <summary style="font-size:11px; cursor:pointer; color:#555;">Nâng cao: nguồn bộ xử lý</summary>
+                            <input type="text" id="tl-base" class="tl-in" style="margin-top:4px; font-size:11px;" value="https://cdn.jsdelivr.net/npm/@bentopdf/pymupdf-wasm@0.11.16/">
+                            <p class="editor-hint">Chức năng mật khẩu dùng chung bộ PyMuPDF với tab PDF → Word (~55 MB, tải một lần).</p>
+                        </details>
+                    </div>
+
+                    <div class="tl-opts" data-tool="meta">
+                        <label class="tl-lb">Thao tác:</label>
+                        <select id="tl-meta-mode" class="tl-in"><option value="clear">Xóa sạch metadata (tác giả, tiêu đề, phần mềm, ngày tạo...)</option><option value="edit">Sửa metadata</option></select>
+                        <div id="tl-meta-edit" style="display:none;">
+                            <label class="tl-lb">Tiêu đề:</label><input type="text" id="tl-meta-title" class="tl-in">
+                            <label class="tl-lb">Tác giả:</label><input type="text" id="tl-meta-author" class="tl-in">
+                            <label class="tl-lb">Chủ đề:</label><input type="text" id="tl-meta-subject" class="tl-in">
+                            <label class="tl-lb">Từ khóa (cách nhau dấu phẩy):</label><input type="text" id="tl-meta-keywords" class="tl-in">
+                            <label class="tl-lb">Ứng dụng tạo:</label><input type="text" id="tl-meta-creator" class="tl-in">
+                            <label class="tl-lb">Trình tạo PDF:</label><input type="text" id="tl-meta-producer" class="tl-in">
+                            <p class="editor-hint">Ô trống sẽ bị xóa khỏi file. Các ô được điền sẵn từ file đầu tiên trong danh sách.</p>
+                        </div>
+                        <label class="tl-ck"><input type="checkbox" id="tl-meta-xmp" checked> Xóa luôn metadata XMP ẩn</label>
+                    </div>
+
+                    <div class="tl-opts" data-tool="watermark">
+                        <label class="tl-lb">Loại:</label>
+                        <select id="tl-wm-type" class="tl-in"><option value="text">Chữ</option><option value="image">Ảnh (logo, con dấu)</option></select>
+                        <div id="tl-wm-text-row">
+                            <label class="tl-lb">Nội dung chữ:</label>
+                            <input type="text" id="tl-wm-text" class="tl-in" value="BẢN SAO">
+                            <div class="tl-grid2">
+                                <div><label class="tl-lb">Cỡ chữ:</label><input type="number" id="tl-wm-size" class="tl-in" min="8" max="400" value="72"></div>
+                                <div><label class="tl-lb">Màu:</label><input type="color" id="tl-wm-color" class="tl-in" value="#c42b2b" style="padding:2px;"></div>
+                            </div>
+                            <label class="tl-ck"><input type="checkbox" id="tl-wm-bold" checked> Chữ đậm</label>
+                        </div>
+                        <div id="tl-wm-img-row" style="display:none;">
+                            <label class="tl-lb">Chọn ảnh (PNG/JPG):</label>
+                            <input type="file" id="tl-wm-img" accept="image/*" class="tl-in" style="height:auto;">
+                            <label class="tl-lb">Độ rộng ảnh (% chiều rộng trang):</label>
+                            <input type="number" id="tl-wm-imgw" class="tl-in" min="5" max="100" value="40">
+                        </div>
+                        <div class="tl-grid2">
+                            <div><label class="tl-lb">Độ mờ (%):</label><input type="number" id="tl-wm-op" class="tl-in" min="5" max="100" value="25"></div>
+                            <div><label class="tl-lb">Góc xoay (độ):</label><input type="number" id="tl-wm-rot" class="tl-in" min="-180" max="180" value="45"></div>
+                        </div>
+                        <label class="tl-lb">Vị trí:</label>
+                        <select id="tl-wm-pos" class="tl-in"><option value="center">Chính giữa trang</option><option value="tile">Lặp kín trang</option></select>
+                        <label class="tl-lb">Trang áp dụng (trống = tất cả):</label>
+                        <input type="text" id="tl-wm-pages" class="tl-in" placeholder="ví dụ: 1-3,5">
+                    </div>
+
+                    <div class="tl-opts" data-tool="pagenum">
+                        <label class="tl-lb">Định dạng:</label>
+                        <select id="tl-pn-fmt" class="tl-in">
+                            <option value="{n}">1, 2, 3...</option>
+                            <option value="{n}/{N}">1/10, 2/10...</option>
+                            <option value="Trang {n}">Trang 1, Trang 2...</option>
+                            <option value="Trang {n}/{N}">Trang 1/10, Trang 2/10...</option>
+                            <option value="- {n} -">- 1 -, - 2 -...</option>
+                        </select>
+                        <label class="tl-lb">Vị trí:</label>
+                        <select id="tl-pn-pos" class="tl-in">
+                            <option value="bc">Dưới, giữa</option><option value="br">Dưới, phải</option><option value="bl">Dưới, trái</option>
+                            <option value="tc">Trên, giữa</option><option value="tr">Trên, phải</option><option value="tl">Trên, trái</option>
+                        </select>
+                        <div class="tl-grid2">
+                            <div><label class="tl-lb">Cỡ chữ:</label><input type="number" id="tl-pn-size" class="tl-in" min="6" max="48" value="11"></div>
+                            <div><label class="tl-lb">Màu:</label><input type="color" id="tl-pn-color" class="tl-in" value="#333333" style="padding:2px;"></div>
+                        </div>
+                        <div class="tl-grid2">
+                            <div><label class="tl-lb">Bắt đầu đánh từ trang:</label><input type="number" id="tl-pn-from" class="tl-in" min="1" value="1"></div>
+                            <div><label class="tl-lb">Số của trang đầu:</label><input type="number" id="tl-pn-start" class="tl-in" min="0" value="1"></div>
+                        </div>
+                        <label class="tl-lb">Cách mép (mm):</label>
+                        <input type="number" id="tl-pn-margin" class="tl-in" min="3" max="60" value="10">
+                        <p class="editor-hint">Ví dụ bỏ trang bìa: đặt "Bắt đầu đánh từ trang" = 2.</p>
+                    </div>
+
+                    <div class="tl-opts" data-tool="bookmark">
+                        <label class="tl-lb">Danh sách mục lục (mỗi dòng một mục):</label>
+                        <textarea id="tl-bm-text" class="tl-in" rows="9" style="height:auto; font-family:Consolas,monospace; font-size:12px;" placeholder="Chương 1 | 1&#10;-Mục 1.1 | 2&#10;-Mục 1.2 | 4&#10;Chương 2 | 7"></textarea>
+                        <p class="editor-hint">Định dạng: <b>Tiêu đề | số trang</b>. Thêm dấu <b>-</b> đầu dòng để làm mục con (-- cho cấp 3).</p>
+                        <button class="btn" id="tl-bm-load" type="button">📥 Lấy mục lục hiện có của file đầu tiên</button>
+                        <button class="btn" id="tl-bm-pages" type="button">📃 Mỗi trang một mục</button>
+                    </div>
+                </div>
+                <div class="card">
+                    <p class="card-title">4. Thực hiện</p>
+                    <button class="btn btn-success" id="tl-run-btn" disabled>▶ THỰC HIỆN</button>
+                    <button class="btn btn-warning" id="tl-chain-all-btn" style="display:none; background:#f59e0b; color:#fff;" title="Lấy tất cả file kết quả vừa tạo làm file nguồn để chọn tiếp thao tác khác">⚡ Dùng tất cả kết quả cho bước tiếp</button>
+                    <button class="btn" id="tl-zip-btn" style="display:none;">📦 Tải tất cả (ZIP)</button>
+                    <button class="btn btn-danger" id="tl-clear-btn" style="display:none;">🧹 Xóa danh sách</button>
+                </div>
+            </div>
+            <div class="right-panel" id="tl-drop">
+                <button type="button" class="tl-listbar" id="tl-listbar" aria-expanded="false" aria-controls="tl-list" title="Bấm để mở/đóng danh sách file">
+                    <span class="tl-listbar-title merge-preview-title" id="tl-list-title">DANH SÁCH FILE</span>
+                    <span class="tl-listbar-status" id="tl-list-status">Chưa có file</span>
+                    <span class="tl-listbar-chev" aria-hidden="true">▾</span>
+                </button>
+                <div class="file-list tl-list-collapsed" id="tl-list" style="margin-top:8px;"></div>
+                <div id="tl-prev-card" style="display:none; flex-direction:column; flex:1 1 auto; min-height:300px; margin-top:10px;">
+                    <div class="preview-header" id="tl-prev-head">
+                        <span class="merge-preview-title" id="tl-prev-title">XEM TRƯỚC</span>
+                        <span id="tl-prev-page" style="font-weight:bold; font-size:13px;"></span>
+                    </div>
+                    <div class="merge-preview-area" id="tl-prev-area"></div>
+                    <div class="merge-preview-area" id="tl-prev-img" style="display:none; flex:1; min-height:0; align-items:center; justify-content:center;"></div>
+                </div>
+                <div id="tl-progress-wrap" style="display:none; margin-top:10px;">
+                    <div style="height:8px; background:#e1dfdd; border-radius:4px; overflow:hidden;"><div id="tl-progress-bar" style="height:100%; width:0; background:var(--success); transition:width .2s;"></div></div>
+                    <div id="tl-status" class="editor-hint" style="margin-top:4px;"></div>
+                    <button type="button" id="tl-cancel-btn" class="btn btn-small" style="display:none; margin-top:6px; background:#dc2626; color:#fff; border-color:#dc2626;" title="Dừng tác vụ và giải phóng bộ nhớ">⏹ Hủy</button>
+                </div>
+            </div>
+        </div>
+    </div>
+
+<div id="tab-about" class="tab-content">
+
+    <div class="about-container"
+         style="display:flex; flex-direction:column; gap:20px;">
+
+        <p class="editor-hint" id="source-note" style="margin:0;">Phần mềm miễn phí, mã nguồn mở theo giấy phép
+            <b>GNU AGPL-3.0</b>. Mọi xử lý chạy ngay trên máy bạn, không tải file lên máy chủ.
+            <a href="huong-dan-hachihi-pdf-tool.html" target="_blank" rel="noopener">📖 Hướng dẫn sử dụng đầy đủ</a> · <a id="source-link" href="source.zip" download target="_blank" rel="noopener">Xem mã nguồn</a>.</p>
+        <p class="editor-hint" id="diag-note" style="margin:0;">Gặp lỗi?
+            <button type="button" class="btn" id="diag-copy">Sao chép thông tin chẩn đoán</button>
+            <button type="button" class="btn" id="diag-issue">Báo lỗi trên GitHub</button>
+            <span id="diag-status" role="status" aria-live="polite"></span><br>
+            Thông tin chẩn đoán chỉ gồm phiên bản, trình duyệt, tùy chọn và thông báo lỗi gần đây — <b>không chứa nội dung hay tên file của bạn</b>.
+            <a href="terms.html" target="_blank" rel="noopener">Điều khoản sử dụng</a></p>
+
+        <div class="about-left">
+
+            <h1 style="color:var(--primary);
+                       margin-top:0;
+                       display:inline-flex;
+                       align-items:center;
+                       gap:10px;">
+
+                <img src="logo.png"
+                     alt="Logo"
+                     style="height:30px; width:auto;"
+                     onerror="this.style.display='none'">
+
+                <span>PDF Tool - By Hachihi.vn - Hotline: 093 384 21 26</span>
+
+            </h1>
+
+            <p style="font-style:italic;
+                      color:var(--primary-hover);
+                      margin-bottom:10px;">
+                Phiên bản V020726, <b>🎉 Miễn phí 100% cho mọi người</b>, tính năng cao cấp được thiết kế riêng cho nội bộ, cần đăng nhập để sử dụng - Support: 09-1800-1944
+            </p>
+
+           <p style="font-size:13px;">
+                🔐 File PDF được xử lý ngay trên máy bạn, không tải lên máy chủ.
+            </p>
+            <hr style="border:0;
+                       border-top:1px solid #d2d0ce;
+                       margin:20px 0;">
+
+            <p><b>💡 TÍNH NĂNG:</b></p>
+
+            <ul style="line-height:1.6;">
+
+                <li>
+                    <b>Xoay trang, sắp xếp Kéo-Thả (Drag & Drop):</b>
+                    Trực quan thay đổi thứ tự tài liệu. WATERMARK
+                </li>
+
+                <li>
+                    <b>So Sánh Tuyệt Đối (Strict Compare):</b>
+                    Cho phép đặt chồng hai tài liệu lên nhau và ẩn/hiện
+                    từng lớp theo ý muốn để đối chiếu văn bản chỉnh sửa.
+                </li>
+
+                <li>
+                    <b>Chỉnh Sửa Văn Bản Tiếng Việt:</b>
+                    Cho phép kéo thả chữ trực tiếp, hỗ trợ font Unicode
+                    tiếng Việt.
+                </li>
+
+                <li>
+                    <b>Tích hợp bộ công cụ vẽ:</b>
+                    Hỗ trợ vẽ tự do, đường thẳng, hình vuông, hình tròn,
+                    mũi tên, elip chuẩn vector với nét vẽ tùy biến.
+                </li>
+
+                <li>
+                    <b>Chuyển đổi giữ định dạng:</b>
+                    PDF → Word, PDF → Excel (ô gộp, màu, font, căn lề), PDF ↔ Ảnh,
+                    OCR cho PDF scan (tiếng Việt).
+                </li>
+
+                <li>
+                    <b>Bộ công cụ PDF:</b>
+                    Tách file, nén PDF, canh lề trang (chuẩn NĐ 30, đóng gáy sách), đặt / gỡ mật khẩu, watermark, đánh số trang,
+                    tạo mục lục (bookmark), xóa / sửa metadata.
+                </li>
+
+                <li>
+                    <b>Hoàn toàn Client-Side:</b>
+                    Không thu thập file dữ liệu của người sử dụng.
+                </li>
+
+            </ul>
+
+		
+ 	 </div>  
+		
+
+<!-- Khung chứa bên ngoài để chia 2 cột -->
+<div style="display: flex; gap: 16px; width: 100%; align-items: stretch;">
+	
+            <div class="card" style="width:100%; max-width:none; box-sizing:border-box; margin-top:12px;">
+                <p class="card-title">📴 Dùng khi không có mạng</p>
+                <p class="editor-hint" id="off-info"></p>
+                <button class="btn" id="off-btn" type="button">⬇ Tải sẵn các thư viện để dùng offline</button>
+                <div id="off-status" class="editor-hint" style="margin-top:4px;"></div>
+            </div>
+
+    
+
+        <div class="about-form" style="width:100%; margin-top:10px;">
+            <div id="feedback-box" style="text-align:center; padding:24px; border:1px solid #d2d0ce; border-radius:8px; background:#fff;">
+                <p style="margin:0 0 12px; font-weight:bold; color:var(--primary);">📝 Góp ý / Báo lỗi</p>
+                <a id="feedback-link" href="https://forms.gle/NdVxwTiSXKvBRehW7" target="_blank" rel="noopener"
+                   style="display:inline-block; padding:10px 24px; background:var(--primary); color:#fff; border-radius:4px; font-weight:bold; text-decoration:none;">
+                    Mở form phản hồi
+                </a>
+            </div>
+        </div>
+			</div>
+
+    </div>
+
+</div>
+
+
+
+
+<script src="vendor/pdf-lib.min.js"></script>
+<script src="vendor/pdf.min.js?v=6.2.108"></script>
+<script>
+// Vá bảo mật CVE-2024-4367: Tắt hoàn toàn eval / Dynamic execution trong pdf.js một cách an toàn
+(function() {
+  try {
+    if (window.pdfjsLib && typeof window.pdfjsLib.getDocument === 'function' && !window.pdfjsLib.__evalPatched) {
+      const origLib = window.pdfjsLib;
+      window.pdfjsLib = new Proxy(origLib, {
+        get(target, prop, receiver) {
+          if (prop === '__evalPatched') return true;
+          if (prop === 'getDocument') {
+            const origGetDoc = Reflect.get(target, 'getDocument', receiver);
+            return function(src, ...args) {
+              let safeSrc = src;
+              if (typeof src === 'string' || src instanceof URL) {
+                safeSrc = { url: String(src), isEvalSupported: false };
+              } else if (src && typeof src === 'object' && !(src instanceof Uint8Array) && !(src instanceof ArrayBuffer)) {
+                safeSrc = Object.assign({}, src, { isEvalSupported: false });
+              } else {
+                safeSrc = { data: src, isEvalSupported: false };
+              }
+              // pdf.js >= 5 cần wasmUrl để giải mã JPEG2000 / JBIG2 / ICC: thiếu thì ảnh JPX hiện TRẮNG mà không báo lỗi. Bản cũ bỏ qua tham số này.
+              if (safeSrc && typeof safeSrc === 'object' && !safeSrc.wasmUrl) {
+                try { safeSrc.wasmUrl = new URL('vendor/pdfjs/6.2.108/wasm/', (document && document.baseURI) || location.href).href; } catch (e) {}
+              }
+              const task = origGetDoc.apply(target, [safeSrc, ...args]);
+              // pdf.js >= 5 bỏ PDFDocumentProxy.destroy(); mã cũ gọi .destroy() ở ~30 chỗ (nhiều chỗ không có try/catch) -> bổ sung lại.
+              // Đăng ký TRƯỚC khi trả task nên chạy trước mọi .then() của nơi gọi.
+              try {
+                if (task && task.promise && typeof task.promise.then === 'function') {
+                  task.promise.then((doc) => { if (doc && typeof doc.destroy !== 'function') { try { doc.destroy = () => task.destroy(); } catch (e) {} } }, () => {});
+                }
+              } catch (e) {}
+              return task;
+            };
+          }
+          return Reflect.get(target, prop, receiver);
+        }
+      });
+    }
+  } catch (e) {
+    console.warn('pdfjsLib security proxy warning:', e);
+  }
+})();
+</script>
+<script>
+  // Bản tĩnh tắt thống kê; bản Vercel tự bật qua 03-tracking.js khi build.
+  window.PDFTOOL_TRACK_URL = '';
+</script>
+<script src="legacy/00-fonts-meta.js"></script>
+<script src="legacy/02-offline-assets.js"></script>
+<script src="legacy/57-diagnostics.js"></script>
+<script src="legacy/03-tracking.js"></script>
+<script src="legacy/04-lazy-libs.js"></script>
+<script src="legacy/05-core-utils.js"></script>
+<script src="legacy/06-pdf-ops.js"></script>
+<script src="legacy/10-core.js"></script>
+<script src="legacy/20-a.js"></script>
+<script src="legacy/30-b.js"></script>
+<script src="legacy/40-c.js"></script>
+<script src="legacy/50-d.js"></script>
+<script src="legacy/53-photo-prep.js"></script>
+<script src="legacy/55-ocr-rebuild.js"></script>
+<script src="legacy/56-ocr-review.js"></script>
+<script src="legacy/60-e.js"></script>
+<script src="legacy/80-g.js"></script>
+<script src="legacy/95-multipage.js"></script>
+<script src="legacy/96-editor-sig.js"></script>
+<script src="legacy/97-viewer.js"></script>
+<script src="legacy/08-a11y.js"></script>
+<script src="legacy/navigation.js"></script>
+<script type="module" src="./src/main.js"></script>
+</body>
+</html>

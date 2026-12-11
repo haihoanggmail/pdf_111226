@@ -1,0 +1,13 @@
+# V3.0.3 — Dark Mode, Refresh & Drag Drop
+
+Changes: fixed paired theme colors for inline legacy dropdown backgrounds, PDF→Excel/Word rows and status, tool cards and empty states; document canvas/paper unchanged. Ctrl+Alt+M replaces Alt+D in main and is used in Smart Merge; labels and help updated. OS/extension keyboard shortcuts may still intercept. Excel column drag/drop uses a dedicated MIME type, validates mode and target, and uses existing undo history. Word insertion is at text caret or editable empty paragraph/cell, not free-floating; complex Word paragraphs stay read-only.
+
+Smart Merge autosave defaults on per tab, stores both source files (including partial sessions), selection, fields, mapping, active page and output settings in local IndexedDB. Debounced 250 ms, save after completed source load. Ordinary F5/Ctrl+R delivered to page flushes pending save before reload; native reload may show unsaved warning. Same-tab auto restore; previous shared draft remains available for manual restore. Fresh tabs have separate keys except when browser clones sessionStorage (duplicating a tab can share a key); if storage blocked may fall back to shared key or fail. Expiry pruned on open/read after 7 days, not background deletion. Opt-out deletes current tab draft; generated outputs and undo history are not restored. No server uploads. Terms/user guide updated. Do not use auto-save on shared devices; disable and clear local drafts. No API, OCR, PDF Editor processing engine, vendor or Vercel config changes.
+
+## Tests run
+- npm run test:stable: pass, unified 22 PASS; jsdom Word XML test skipped (dependency absent).
+- navigation: 18 pass; diagnostics: pass; check:release: pass.
+- Chromium memory DOM: theme shortcut, PDF drop event + undo (not PDF.js canvas rendering), native Word drag + undo, actual 3 DOCX/3 simplified PDFs, PDF merged page counts [2,1], forced ZIP failure + retry, invalid CSV, delete results, narrow download panel and theme. No uncaught JS errors in this harness.
+- Chromium mock storage: partial Excel restore, Word drag into text and blank table cell, serialized draft reloaded in a new page with two fields and filename, opt-out clears mock draft. This does not exercise real IndexedDB.
+- Chromium computed contrast: 7 PDF→Excel/Word dropdowns dark 14.21:1, light 21:1; sample conversion row dark 13.71:1, light 14.14:1. Not a full accessibility audit.
+- HTTPS origin route navigation failed ERR_BLOCKED_BY_ADMINISTRATOR. Real IndexedDB F5 behavior, PDF.js viewer drag placement, full main-page hotkey, actual deployed website and CDN not verified. Validate on Preview with real CSV/DOCX/PDF and F5 immediately after edit and after saved indicator, then production. Word→PDF remains simplified.

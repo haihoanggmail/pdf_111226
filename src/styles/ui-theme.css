@@ -1,0 +1,32 @@
+/* UI polish only: do not change PDF canvas, text overlays, or export typography. */
+:root{--ui-font:"Segoe UI",Tahoma,Arial,sans-serif;--ui-text:#172c46;--ui-muted:#435b77;--ui-surface:#fff;--ui-border:#b8cce3;--ui-primary:#155da6;--ui-hover:#114c89;--ui-bg:#f1f6fc}
+html[data-theme="dark"]{--ui-text:#edf2f7;--ui-muted:#b1bece;--ui-surface:#1c2532;--ui-border:#354356;--ui-primary:#80b4f0;--ui-hover:#a2c8f5;--ui-bg:#111821}
+body{font-family:var(--ui-font);color:var(--ui-text);background:var(--ui-bg)}
+#hnav,#hn-home,.hn-topbar{font-family:var(--ui-font);--hn-text:var(--ui-text);--hn-muted:var(--ui-muted);--hn-line:var(--ui-border);--hn-brand:var(--ui-primary);font-size:14px}
+#hnav .hn-brand b{font-size:15px}#hnav .hn-brand small{font-size:12px}#hnav .hn-item{line-height:1.45}#hnav .hn-sub{font-size:14px}
+.main-container>.left-panel .card,.main-container>.right-panel{border-color:var(--ui-border);background:var(--ui-surface);border-radius:8px;box-shadow:none;min-width:0}
+.main-container>.left-panel .card-title{font-family:var(--ui-font);font-size:15px;font-weight:600;line-height:1.4;text-transform:none;color:var(--ui-primary)}
+.left-panel .btn,.left-panel .page-nav-btn{font-family:var(--ui-font);font-size:14px;font-weight:600;line-height:1.35;border-radius:6px}
+.left-panel .btn:not(.btn-warning):not(.btn-success):not(.btn-danger):not(.btn-tool):not([style*="background"]),.left-panel .page-nav-btn:not([style*="background"]){background:#155da6;color:#fff}.left-panel .btn:not(.btn-warning):not(.btn-success):not(.btn-danger):not(.btn-tool):not([style*="background"]):hover,.left-panel .page-nav-btn:not([style*="background"]):hover{background:#114c89}
+.left-panel .inline-group label{font-size:12px;color:var(--ui-muted)}.left-panel label{line-height:1.45}.left-panel input[type="checkbox"],.left-panel input[type="radio"]{accent-color:#155da6}
+.left-panel button:focus-visible,#hnav button:focus-visible{outline:2px solid var(--ui-primary);outline-offset:2px}
+
+.left-panel .btn-warning:not([style*="background"]){background:#fff2dc;color:#80551c;border:1px solid #e4c28e}.left-panel .btn-warning:not([style*="background"]):hover{background:#ffe7bf}html[data-theme="dark"] .left-panel .btn-warning:not([style*="background"]){background:#43351e;color:#f3d59f;border-color:#846632}
+
+/* Keep main navigation and controls on the HACHIHI blue/white palette. */
+html:not([data-theme="dark"]) {--primary:#155da6;--primary-hover:#114c89;--bg-color:#f1f6fc;--text-color:#172c46}
+html:not([data-theme="dark"]) #hnav,html:not([data-theme="dark"]) #hn-home,html:not([data-theme="dark"]) .hn-topbar{--hn-brand:#155da6;--hn-brand-soft:#e7f1ff;--hn-panel:#f1f6fc;--hn-text:#172c46;--hn-muted:#435b77;--hn-line:#b8cce3}
+
+/* 3.0.3: paired control colors, including legacy inline white backgrounds. Never apply to PDF canvas/text layers. */
+:root{--ui-control:#fff;--ui-ok:#107c41;--ui-warn:#925710;--ui-error:#b42332;color-scheme:light}
+html[data-theme="dark"]{--ui-control:#152235;--ui-ok:#8cddb0;--ui-warn:#f4ca83;--ui-error:#ffabb4;color-scheme:dark}
+html[data-theme="dark"] :is(.left-panel,#tab-word .right-panel,#tab-excel .right-panel,#hnav) :is(select,input:not([type]),input[type=text],input[type=number],input[type=search],textarea){background:var(--ui-control)!important;color:var(--ui-text)!important;border-color:var(--ui-border)!important}
+html[data-theme="dark"] :is(.left-panel,#tab-word .right-panel,#tab-excel .right-panel,#hnav) select option{background:var(--ui-control);color:var(--ui-text)}
+html[data-theme="dark"] :is(.left-panel,#tab-word .right-panel,#tab-excel .right-panel) :is(input,textarea)::placeholder{color:var(--ui-muted);opacity:1}
+html[data-theme="dark"] .left-panel :is(.btn,.page-nav-btn):disabled{background:#354356;color:#c2d0e3;border-color:#52657d;opacity:.85}
+#hnav #theme-toggle{white-space:normal;line-height:1.4;min-height:36px}
+/* Excel table preview intentionally stays paper-white; pair it with dark text. */
+#w2x-preview-table-wrap{color:#172c46;color-scheme:light}
+#w2x-table-select{background:var(--ui-control)!important;color:var(--ui-text)!important}
+
+html[data-theme="dark"] :is(.tl-card-sub,#editor-empty,#feedback-box){background:var(--ui-surface)!important;color:var(--ui-text)!important;border-color:var(--ui-border)!important}

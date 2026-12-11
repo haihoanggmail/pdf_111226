@@ -1,0 +1,11 @@
+name: Đề xuất tính năng
+description: Ý tưởng cải thiện
+labels: [enhancement]
+body:
+  - type: textarea
+    id: problem
+    attributes: {label: Bạn đang gặp khó khăn gì?}
+    validations: {required: true}
+  - type: textarea
+    id: idea
+    attributes: {label: Bạn mong muốn cách giải quyết nào?}
