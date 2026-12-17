@@ -1,0 +1,13 @@
+const assert=require('node:assert/strict'),fs=require('node:fs'),vm=require('node:vm');
+const src=fs.readFileSync(require('node:path').join(__dirname,'../public/legacy/59-scan-receiver.js'),'utf8');
+const targets={editor:'Editor',main:'Xoay',merge:'Gộp',word:'Word',excel:'Excel',compress:'Nén',ocr:'OCR'};
+const inputIDs={editor:'editor-file-input',main:'file-input',merge:'merge-input',word:'w2d-input',excel:'w2x-input',compress:'tl-input'};
+const actions={editor:"'tab-editor'",main:"'tab-main'",merge:"'tab-merge'",word:"'tab-word'",excel:"'tab-excel'",compress:"toolsSelect('compress')",ocr:"toolsSelect('ocr')"};
+function el(tag){return {tag,children:[],textContent:'',disabled:false,appendChild(x){this.children.push(x)},setAttribute(){},remove(){this.removed=true}}}
+async function run(tool,missing=false){const file=new File(['%PDF-1.4\n'],'scan.pdf',{type:'application/pdf'});let banner,clicked=0,dispatched=0,removed=0,hash='';const input={dispatchEvent(e){assert.equal(e.type,'change');assert.equal(this.files[0].name,'scan.pdf');dispatched++}};
+const document={readyState:'complete',createElement:el,body:{prepend(e){banner=e}},querySelector(){return null},querySelectorAll(){return [{getAttribute:()=>actions[tool],click(){clicked++}}]},getElementById(id){if(id==='tl-tool')return {value:'compress'};assert.equal(id,inputIDs[tool]);return input}};
+const transfer={targets,parse:()=>({id:'a'.repeat(32),tool}),read:async()=>missing?null:file,remove:async()=>{removed++}};
+class DataTransfer{constructor(){this.files=[];this.items={add:f=>this.files.push(f)}}}
+const ctx={document,location:{hash:'#scan-transfer=test',pathname:'/',search:''},history:{replaceState(a,b,c){hash=c}},DataTransfer,Event,confirm:()=>true,window:{HDocumentTransfer:transfer,OCRWorkspace:{isActive:()=>true,addFiles:async fs=>{assert.equal(fs[0].name,'scan.pdf');dispatched++}}}};vm.createContext(ctx);vm.runInContext(src,ctx);await new Promise(r=>setImmediate(r));assert.ok(banner);assert.equal(clicked,0);assert.equal(dispatched,0);if(missing){assert.equal(banner.children[1].disabled,true);await banner.children[2].onclick();assert.equal(removed,1);return;}
+assert.equal(banner.children[1].disabled,false);await banner.children[1].onclick();assert.equal(clicked,1);assert.equal(dispatched,1);assert.equal(removed,1);assert.equal(hash,'/#scan-session');assert.match(banner.children[0].textContent,/không tự lưu/);}
+(async()=>{for(const tool of Object.keys(targets))await run(tool);await run('ocr',true);console.log('PASS receiver: 7 destinations, explicit confirmation before dispatch, expiry/cancel, temporary-session marker (mock DOM)')})().catch(e=>{console.error(e);process.exitCode=1});
