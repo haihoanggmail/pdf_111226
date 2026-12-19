@@ -1,0 +1,15 @@
+# Tiêu đề bảo mật cho Cloudflare Pages / Netlify (GitHub Pages không đọc file này).
+/*
+  X-Content-Type-Options: nosniff
+  Referrer-Policy: no-referrer
+ 
+  Permissions-Policy: camera=(self), microphone=(), geolocation=(), payment=()
+/sw.js
+  Cache-Control: no-cache
+/offline-manifest.json
+  Cache-Control: no-cache
+
+/scan/*
+  Cache-Control: public, max-age=0, must-revalidate
+/scan/sw.js
+  Cache-Control: no-cache
