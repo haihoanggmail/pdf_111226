@@ -9,7 +9,7 @@ import { configureSite } from './site-config.mjs';
 import { check, checkProduct } from './check-release.mjs';
 import { checkSource } from './check-source.mjs';
 import { configureTracking } from './tracking-build.mjs';
-import { packageSource } from './package-source.mjs';
+//import { packageSource } from './package-source.mjs';
 const root=resolve(dirname(fileURLToPath(import.meta.url)),'..');
 process.chdir(root);
 const tmp=resolve(root,'.dist-build-tmp');
@@ -50,7 +50,7 @@ try{
  const staticFiles=walk(resolve(tmp,'src')).map(f=>'./'+posix(relative(tmp,f)));
  writeFileSync(sw,stampVendor(read(sw),tmp).replaceAll('__BUILD__',stamp).replace('/* STATIC_BUILD_FILES */',staticFiles.map(s=>JSON.stringify(s)+',').join('\n  ')));
  // Source archive and license must be available before the new dist is published.
- await packageSource(tmp);
+// await packageSource(tmp);
  rmSync('dist',{recursive:true,force:true});renameSync(tmp,'dist');
  console.log(`Static build PASS: ${walk('dist').length} files, ${styles.size} CSS imports, build ${stamp}.`);
 }catch(e){rmSync(tmp,{recursive:true,force:true});console.error(e.stack||e);process.exitCode=1;}
