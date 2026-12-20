@@ -8,7 +8,7 @@ const oldAction=action, oldStop=stopCamera, oldStart=startCamera, oldNewDoc=newD
 const $busy=document.createElement('div');$busy.className='busy-indicator';$busy.hidden=true;$busy.setAttribute('role','status');$('app').append($busy);
 function progress(msg){$busy.textContent=msg||'';$busy.hidden=!msg;}
 function stopWorker(error){if(worker)worker.terminate();worker=null;for(const j of jobs.values()){clearTimeout(j.timer);j.reject(error)}jobs.clear();}
-function workerJob(op,c,extra={}){return new Promise((resolve,reject)=>{try{if(!worker){worker=new Worker('image-worker.js?v=3.7.1-pdf310-camera4');worker.onmessage=e=>{const j=jobs.get(e.data.id);if(!j)return;clearTimeout(j.timer);jobs.delete(e.data.id);e.data.error?j.reject(Error(e.data.error)):j.resolve(e.data.result)};worker.onerror=()=>stopWorker(Error('Bộ xử lý ảnh gặp lỗi. Hãy thử lại.'));worker.onmessageerror=()=>stopWorker(Error('Không đọc được kết quả xử lý ảnh.'));}const data=c.getContext('2d').getImageData(0,0,c.width,c.height).data,id=++workerSeq;const timer=setTimeout(()=>stopWorker(Error('Xử lý ảnh quá lâu. Hãy thử lại.')),25000);jobs.set(id,{resolve,reject,timer});worker.postMessage({id,op,data,w:c.width,h:c.height,...extra},[data.buffer]);}catch(e){stopWorker(e);reject(e)}})}
+function workerJob(op,c,extra={}){return new Promise((resolve,reject)=>{try{if(!worker){worker=new Worker('image-worker.js?v=3.7.2-pdf310-speed1');worker.onmessage=e=>{const j=jobs.get(e.data.id);if(!j)return;clearTimeout(j.timer);jobs.delete(e.data.id);e.data.error?j.reject(Error(e.data.error)):j.resolve(e.data.result)};worker.onerror=()=>stopWorker(Error('Bộ xử lý ảnh gặp lỗi. Hãy thử lại.'));worker.onmessageerror=()=>stopWorker(Error('Không đọc được kết quả xử lý ảnh.'));}const data=c?c.getContext('2d').getImageData(0,0,c.width,c.height).data:null,id=++workerSeq;const timer=setTimeout(()=>stopWorker(Error('Xử lý ảnh quá lâu. Hãy thử lại.')),25000);jobs.set(id,{resolve,reject,timer});worker.postMessage({id,op,data,w:c?.width,h:c?.height,...extra},data?[data.buffer]:[]);}catch(e){stopWorker(e);reject(e)}})}
 function storageWarning(e){dbFailed=true;refreshLocalStatus();console.warn(e);if(storageBlocked)console.warn('Lưu trữ bị khóa hoặc có tab khác.');$('saveState').textContent='Không lưu được bản nháp. Hãy xuất file ngay.';$('saveState').style.color='var(--danger)';toast('Không lưu được bản nháp. Hãy xuất file để tránh mất dữ liệu.');}
 // Schema 2: independent document, page, image and draft records. Atomic commits.
 const imageBlobs=new Map(), imageKeys=new Map(), storedKeys=new Set(), fingerprints=new Map();
@@ -44,8 +44,8 @@ function safeNew(){return !draft||confirm('Bỏ trang đang chỉnh để bắt 
 function reliable(r){return r&&!r.isDefaultFallback&&r.confidence>=.84&&r.metrics.edgeCoverage>=.82&&r.metrics.paperBoundary>=.65&&!r.warnings.includes('cropped_edge')&&r.corners.every(p=>p.x>.025&&p.y>.025&&p.x<.975&&p.y<.975);}
 function expandCorners(r){const cx=r.corners.reduce((a,p)=>a+p.x,0)/4,cy=r.corners.reduce((a,p)=>a+p.y,0)/4;return r.corners.map(p=>[Math.max(0,Math.min(1,cx+(p.x-cx)*1.035)),Math.max(0,Math.min(1,cy+(p.y-cy)*1.035))]);}
 async function detectImage(img){const c=canvasImage(img,420);try{return await workerJob('detect',c)}catch{return ScanEngine.detectDocumentFromRGBA(c.getContext('2d').getImageData(0,0,c.width,c.height).data,c.width,c.height)}finally{c.width=c.height=1}}
-async function warpAsync(src,points){const im=await loadImage(src);if(points.every((p,i)=>p[0]===fullCorners()[i][0]&&p[1]===fullCorners()[i][1]))return src;const c=canvasImage(im,3200);try{const r=await workerJob('warp',c,{points});const out=document.createElement('canvas');out.width=r.w;out.height=r.h;out.getContext('2d').putImageData(new ImageData(r.data,r.w,r.h),0,0);const url=await canvasURL(out);out.width=out.height=1;return url;}catch{const fallback=await fetch(warp(im,points));return asURL(await fallback.blob())}finally{c.width=c.height=1}}
-async function canvasURL(c,q=.94){const b=await new Promise(r=>c.toBlob(r,'image/jpeg',q));if(!b)throw Error('Không mã hóa được ảnh');return asURL(b)}
+async function warpAsync(src,points,decoded){const im=decoded||await loadImage(src);if(points.every((p,i)=>p[0]===fullCorners()[i][0]&&p[1]===fullCorners()[i][1]))return src;const c=canvasImage(im,3200);try{const r=await workerJob('warp',c,{points});const out=document.createElement('canvas');out.width=r.w;out.height=r.h;out.getContext('2d').putImageData(new ImageData(r.data,r.w,r.h),0,0);const url=await canvasURL(out,.97);out.width=out.height=1;return url;}catch{const fallback=await fetch(warp(im,points));return asURL(await fallback.blob())}finally{c.width=c.height=1}}
+async function canvasURL(c,q=.94){const b=await new Promise(r=>c.toBlob(r,'image/jpeg',q));if(!b)throw Error('Không mã hóa được ảnh');if(q>=.94)scanJPEGInfo.set(b,{w:c.width,h:c.height});return asURL(b)}
 fromFile=async function(f){await validateImageFile(f);const u=URL.createObjectURL(f);try{const c=canvasImage(await loadImage(u));const out=await canvasURL(c,.96);c.width=c.height=1;return out}finally{URL.revokeObjectURL(u)}};
 openDraft=async function(src,index=-1,existing=null){ensureDoc();editIndex=index;draft=existing?{...existing,points:existing.points.map(p=>p.slice())}:{source:src,original:src,base:src,result:src,points:fullCorners(),filter:cardMode?'natural':active?.preset==='board'?'shadow':filterDefault,rotation:0};show('review');try{await persistState()}catch(e){storageWarning(e)}if(existing)return;const d=draft;progress('Đang nhận diện và làm rõ…');try{const im=await loadImage(src),r=await detectImage(im);d.detection='manual';d.warning=r.warnings?.includes('low_light')?'Ảnh có thể thiếu sáng':r.warnings?.includes('blur')?'Ảnh có thể bị mờ':'';if(reliable(r)){const p=expandCorners(r);if(validCrop(p)){d.base=await warpAsync(src,p);d.points=p;d.detection='detected'}}if(d.detection==='detected'&&!cardMode&&active?.preset!=='board'&&autoDeskew36)d.fineAngle=await estimateAngle36(d.base);await updateFilter(d.filter);try{await persistState()}catch(e){storageWarning(e)}}finally{progress('')}};
 renderReview=function(){oldRenderReview();if(!draft)return;document.querySelector('[data-action=retake]').hidden=false;$('reviewStatus').textContent=[['detected','manual-confirmed'].includes(draft.detection)?'Đã căn chỉnh · kiểm tra đủ nội dung':'Kiểm tra đủ nội dung · chỉnh góc nếu cần',draft.warning].filter(Boolean).join(' · ');if(cardMode&&editIndex<0)$('reviewSub').textContent=active.pages.length?'Mặt sau của thẻ':'Mặt trước của thẻ';};
@@ -69,6 +69,21 @@ function fastQueueUI(){
 }
 async function flushFastSaves(){while(fastSaves.size)await Promise.all([...fastSaves]);}
 window.addEventListener('beforeunload',e=>{if(fastSaves.size||((dbFailed||storageBlocked)&&pendingScanCount())){e.preventDefault();e.returnValue='';}});
+// Keep only the small detection result. Never change the saved page in the camera view.
+const earlyEdges=new WeakMap();
+let edgeJobActive=false;
+function prepareEdges(raw){
+ if(edgeJobActive||jobs.size||document.hidden||screen!=='camera'||finishingScan||!raw.pendingScan)return;
+ const blob=imageBlobs.get(raw.source);
+ if(!blob||typeof createImageBitmap!=='function')return;
+ edgeJobActive=true;
+ const task=async()=>{
+  const bitmap=await createImageBitmap(blob);
+  try{return await detectImage(bitmap);}
+  finally{bitmap.close();}
+ };
+ earlyEdges.set(raw,task().catch(()=>null).finally(()=>{edgeJobActive=false;}));
+}
 function quickCapture(src){
  const doc=ensureDoc(),raw={pid:id(),source:src,original:src,base:src,result:src,points:fullCorners(),filter:'original',rotation:0,detection:'manual',warning:'Chờ làm rõ sau khi quét',needsReview:true,pendingScan:true,scanFilter:doc.preset==='board'?'shadow':filterDefault,scanDeskew:doc.preset!=='board'&&autoDeskew36};
  doc.pages.push(raw);updateCounts();stableFrames=0;lastQuad=null;
@@ -79,6 +94,7 @@ function quickCapture(src){
  let save;try{save=persistState();}catch(e){save=Promise.reject(e);}
  const job=Promise.resolve(save).then(ok=>{
   if(!ok&&!dbFailed)storageWarning(Error('Không lưu được ảnh'));
+  if(ok)setTimeout(()=>prepareEdges(raw),120);
  }).catch(storageWarning).finally(()=>{
   fastSaves.delete(job);fastQueueUI();
   if(!fastSaves.size&&screen==='camera'&&(dbFailed||storageBlocked))toast('Ảnh còn trong phiên này. Nhấn Hoàn tất để xuất file.');
@@ -87,9 +103,11 @@ function quickCapture(src){
 }
 async function enhancePendingScan(raw){
  const out={...raw,points:fullCorners(),warning:'',needsReview:true};
- const im=await loadImage(raw.source),r=await detectImage(im),warnings=r.warnings||[];
+ const prior=await earlyEdges.get(raw);
+ let im;
+ const r=prior||await detectImage(im=await loadImage(raw.source)),warnings=r.warnings||[];
  const p=reliable(r)?expandCorners(r):null;
- if(p&&validCrop(p)){out.base=await warpAsync(raw.source,p);out.points=p;out.detection='detected';}
+ if(p&&validCrop(p)){out.base=await warpAsync(raw.source,p,im);out.points=p;out.detection='detected';}
  out.warning=warnings.includes('low_light')?'Ảnh có thể thiếu sáng':warnings.includes('blur')?'Ảnh có thể bị mờ':warnings.includes('glare')?'Ảnh có thể bị lóa':out.detection!=='detected'?'Chưa chắc mép giấy · giữ toàn ảnh':'';
  out.needsReview=out.detection!=='detected'||warnings.some(w=>['blur','low_light','glare','cropped_edge','high_perspective'].includes(w));
  out.filter=filterItems.some(f=>f[0]===raw.scanFilter)?raw.scanFilter:'clear';
@@ -140,7 +158,7 @@ const oldCapture=capture;capture=async function(){
   const scale=Math.min(1,scanCaptureLimit36()/Math.max(v.videoWidth,v.videoHeight));
   c.width=Math.round(v.videoWidth*scale);c.height=Math.round(v.videoHeight*scale);c.getContext('2d').drawImage(v,0,0,c.width,c.height);
   if(!fast)await upgradeWithPhoto36(c,v);
-  const src=await canvasURL(c,fast ? .94 : .96);
+  const src=await canvasURL(c,fast && scanProfile36!=='high' ? .94 : .96);
   // If the user backgrounds the camera AFTER the frame was drawn, keep a fast shot in its original document.
   if(screen!=='camera'||active!==capturedDoc||(!fast&&token!==camToken)){URL.revokeObjectURL(src);imageBlobs.delete(src);toast('Ảnh chưa được thêm. Hãy chụp lại.');return true;}
   // Signature is needed for automatic capture only. Never reuse a stale signature.
@@ -179,7 +197,7 @@ const oldOpenCrop=openCrop;openCrop=function(){oldOpenCrop();if(draft.pendingCor
 const actionWithV3=action;action=async function(a){const result=await actionWithV3(a);if((a==='applyCrop'||a==='cancelCrop')&&draft&&screen==='review')delete draft.pendingCorners;return result};
 async function bootV3(){progress('Đang mở ứng dụng…');try{await openDB();const s=await dbGet();if(s)restoreSnapshot(s);if(legacyPending){await persistState()}if(!dbFailed)$('saveState').textContent='Lưu tự động trên thiết bị.'}catch(e){storageBlocked=true;storageWarning(e)}finally{booted=true;show('home');autoUI();refreshLocalStatus();progress('')}if('serviceWorker'in navigator&&location.protocol!=='file:')navigator.serviceWorker.register('./sw.js',{scope:'./',updateViaCache:'none'}).then(reg=>{checkOffline34();if(reg.waiting)toast('Có phiên bản mới. Lưu tài liệu rồi đóng các tab Scan để cập nhật.');reg.addEventListener('updatefound',()=>{const w=reg.installing;w?.addEventListener('statechange',()=>{if(w.state==='installed'&&reg.active)toast('Có phiên bản mới. Lưu tài liệu rồi đóng các tab Scan để cập nhật.')})})}).catch(e=>console.warn('PWA:',e));}
 
-// V3.7.1-pdf310-camera4: prepare the current document only; invoke native share from a user gesture.
+// V3.7.2-pdf310-speed1: prepare the current document only; invoke native share from a user gesture.
 let quickShareJob=null, shareWarmTimer=null, readyShareFiles=null;
 const shareName=n=>(String(n||'Tai_lieu').trim().replace(/[\\/:*?"<>|]/g,'_').replace(/\.(pdf|jpg|zip)$/i,'')||'Tai_lieu');
 function quickShareKey(doc=active){return doc&&JSON.stringify([doc.id,doc.name,doc.mode,pdfTargetBytes36(),doc.pages.map(p=>[p.pid,p.result,p.filter])]);}
@@ -193,7 +211,7 @@ async function buildQuickShare(doc,valid){
   if(!valid())throw Error('Tài liệu đã thay đổi.');
   if(!valid())throw Error('Tài liệu đã thay đổi.');
  }
- const enc=await encodePages36(doc.pages.map(p=>({src:p.result,bw:p.filter==='bw'})),[2200,.85],pdfTargetBytes36(),true);images.push(...enc.arr);
+ const enc=await encodePages36(doc.pages.map(p=>({src:p.result,bw:p.filter==='bw'})),[2560,.92],pdfTargetBytes36(),true);images.push(...enc.arr);
  if(!valid())throw Error('Tài liệu đã thay đổi.');
  return [new File([pdfBlob(images,'a4')],name+'.pdf',{type:'application/pdf'})];
 }
@@ -263,7 +281,7 @@ function watchThumbs(){for(const el of document.querySelectorAll('img[data-image
 async function drainThumbs(){if(thumbnailRunning)return;thumbnailRunning=true;try{while(pendingThumbs.length){const el=pendingThumbs.shift();if(!el.isConnected||!el.dataset.image||!el.getClientRects().length)continue;const ref=el.dataset.image;try{const im=await loadImage(ref);if(!el.isConnected)continue;const c=canvasImage(im,300);try{el.src=c.toDataURL('image/jpeg',.72)}finally{c.width=c.height=1}}catch(e){el.alt='Không đọc được ảnh';console.warn(e)}await new Promise(r=>setTimeout(r,0))}}finally{thumbnailRunning=false}}
 new MutationObserver(watchThumbs).observe($('app'),{childList:true,subtree:true});
 // Once no operation depends on a transient Blob URL, keep only durable record references.
-let compactTimer;function compactWhenIdle(){clearTimeout(compactTimer);const generation=saveGeneration;compactTimer=setTimeout(()=>{if(dbFailed||storageBlocked||generation!==saveGeneration)return;if(busy||quickSaving||fastSaves.size||thumbnailRunning||jobs.size||quickShareJob){if(screen==='camera'||screen==='home'||screen==='library')compactWhenIdle();return}function replace(p){if(p)for(const k of imageFields){const u=p[k],key=imageKeys.get(u);if(key&&storedKeys.has(key)){p[k]='idb:'+key;imageKeys.set(p[k],key)}}}for(const d of docs)for(const p of d.pages)replace(p);replace(draft);for(const el of document.querySelectorAll('[data-image]')){const key=imageKeys.get(el.dataset.image);if(key&&storedKeys.has(key))el.dataset.image='idb:'+key}releaseUnused();for(const [u,key] of imageKeys)if(u.startsWith('idb:')&&!storedKeys.has(key))imageKeys.delete(u);},350)}
+let compactTimer;function compactWhenIdle(){clearTimeout(compactTimer);const generation=saveGeneration;compactTimer=setTimeout(()=>{if(dbFailed||storageBlocked||generation!==saveGeneration)return;if(busy||quickSaving||fastSaves.size||thumbnailRunning||jobs.size||quickShareJob){if(screen==='camera'||screen==='home'||screen==='library')compactWhenIdle();return}function replace(p){if(p)for(const k of imageFields){const u=p[k],key=imageKeys.get(u);if(key&&storedKeys.has(key)){const meta=scanJPEGInfo.get(imageBlobs.get(u));p[k]='idb:'+key;imageKeys.set(p[k],key);if(meta)rememberJPEG(p[k],meta)}}}for(const d of docs)for(const p of d.pages)replace(p);replace(draft);for(const el of document.querySelectorAll('[data-image]')){const key=imageKeys.get(el.dataset.image);if(key&&storedKeys.has(key))el.dataset.image='idb:'+key}releaseUnused();for(const [u,key] of imageKeys)if(u.startsWith('idb:')&&!storedKeys.has(key))imageKeys.delete(u);},350)}
 const persistBeforeCompact=persistState;let persistAsked36=false;function askPersist36(){if(persistAsked36)return;persistAsked36=true;try{navigator.storage?.persist?.().then(g=>{try{storage.set('docscan-persist-granted',String(!!g))}catch(e){}}).catch(()=>{})}catch(e){}}
 persistState=function(){return persistBeforeCompact().then(ok=>{if(ok){compactWhenIdle();askPersist36()}return ok})};
 // Clear hidden full-size image elements after leaving edit mode.
@@ -271,7 +289,7 @@ const showBefore34=show;show=function(name){const result=showBefore34(name);if(n
 const resumeBefore34=resumeUI;resumeUI=function(){resumeBefore34();if(!draft&&active?.pages.length){const html=`<button class="panel docrow resume" data-action="document">${icon('file')}<span class="grow"><strong>Tiếp tục tài liệu</strong><small>${esc(active.name)} · ${active.pages.length} trang</small></span>${icon('next')}</button>`;$('resumeDraft').innerHTML=html;}};
 // Offline readiness is true only when this version's entire asset cache is present.
 let offlineReady=false;const refreshBefore34=refreshLocalStatus;refreshLocalStatus=function(){refreshBefore34();const el=$('homeStorage');if(el&&!dbFailed&&!storageBlocked&&booted)el.textContent+=(offlineReady?' · Sẵn sàng offline':navigator.onLine?' · Đang kiểm tra offline':' · Chưa xác nhận cache offline')};
-async function checkOffline34(){try{if(!navigator.serviceWorker?.controller||!('caches'in window))return;const reg=await navigator.serviceWorker.getRegistration(location.href);if(!reg||reg.scope!==new URL('./',location.href).href)return;const scope=reg.scope,name='hachihi-docscan:'+scope+':3.7.1-pdf310-camera4';if(!(await caches.has(name)))return;const cache=await caches.open(name);const files=['./','./index.html','./gioi-thieu.html','./engine.js?v=3.7.1-pdf310-camera4','./app-v3.js?v=3.7.1-pdf310-camera4','./tools-v35.js?v=3.7.1-pdf310-camera4','./scan-first.js?v=3.7.1-pdf310-camera4','./image-worker.js?v=3.7.1-pdf310-camera4','./integration.js?v=3.7.1-pdf310-camera4','../shared/document-transfer.js','./manifest.json','./icons/icon-192.png','./icons/icon-512.png','./icons/apple-touch-icon.png','./icons/maskable-512.png'];offlineReady=(await Promise.all(files.map(f=>cache.match(new URL(f,scope))))).every(Boolean);refreshLocalStatus()}catch(e){console.warn('Kiểm tra offline:',e)}}
+async function checkOffline34(){try{if(!navigator.serviceWorker?.controller||!('caches'in window))return;const reg=await navigator.serviceWorker.getRegistration(location.href);if(!reg||reg.scope!==new URL('./',location.href).href)return;const scope=reg.scope,name='hachihi-docscan:'+scope+':3.7.2-pdf310-speed1';if(!(await caches.has(name)))return;const cache=await caches.open(name);const files=['./','./index.html','./gioi-thieu.html','./engine.js?v=3.7.2-pdf310-speed1','./app-v3.js?v=3.7.2-pdf310-speed1','./tools-v35.js?v=3.7.2-pdf310-speed1','./scan-first.js?v=3.7.2-pdf310-speed1','./image-worker.js?v=3.7.2-pdf310-speed1','./integration.js?v=3.7.2-pdf310-speed1','../shared/document-transfer.js','./manifest.json','./icons/icon-192.png','./icons/icon-512.png','./icons/apple-touch-icon.png','./icons/maskable-512.png'];offlineReady=(await Promise.all(files.map(f=>cache.match(new URL(f,scope))))).every(Boolean);refreshLocalStatus()}catch(e){console.warn('Kiểm tra offline:',e)}}
 if(navigator.serviceWorker)navigator.serviceWorker.addEventListener('controllerchange',checkOffline34);
 // Explicit blue-white reset, independent of other cached theme choices.
 const actionBefore34=action;action=async function(a){if(a==='blueTheme'){applyTheme('blue');toast('Đã chọn HACHIHI Blue & White');return;}return actionBefore34(a)};

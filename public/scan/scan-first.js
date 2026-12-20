@@ -3,14 +3,25 @@
 let scanProfile36=storage.get('docscan-scan-profile','normal');
 if(!['fast','normal','high'].includes(scanProfile36))scanProfile36='normal';
 let autoDeskew36=storage.get('docscan-auto-deskew',true)!==false;
-function scanCaptureLimit36(){return {fast:1600,normal:2500,high:3200}[scanProfile36]||2500;}
+function scanCaptureLimit36(){return {fast:1600,normal:2560,high:3200}[scanProfile36]||2560;}
 function angle36(v){return Number.isFinite(v)?Math.max(-12,Math.min(12,Math.round(v*10)/10)):0;}
 function normalizeTuning36(t,f){const n=(v,lo,hi,d)=>Number.isFinite(v)?Math.max(lo,Math.min(hi,Math.round(v))):d;t=t||{};return {brightness:n(t.brightness,-50,50,0),contrast:n(t.contrast,-40,80,0),sharpness:n(t.sharpness,0,100,['clear','magic'].includes(f)?20:0),shadow:n(t.shadow,0,100,0),denoise:n(t.denoise,0,100,0),preserveColor:t.preserveColor!==false};}
 const preset36=f=>({clear:'magic',shadow:'deshadow',stamp:'signature'}[f]||f);
 function paddedCanvas36(im,max,angle){const a=angle36(angle)*Math.PI/180;const w=im.width,h=im.height,cos=Math.abs(Math.cos(a)),sin=Math.abs(Math.sin(a));const W=w*cos+h*sin,H=w*sin+h*cos,k=Math.min(1,max/Math.max(W,H));const c=document.createElement('canvas');c.width=Math.max(1,Math.ceil(W*k));c.height=Math.max(1,Math.ceil(H*k));const x=c.getContext('2d');x.fillStyle='#fff';x.fillRect(0,0,c.width,c.height);x.translate(c.width/2,c.height/2);x.rotate(a);x.drawImage(im,-w*k/2,-h*k/2,w*k,h*k);x.setTransform(1,0,0,1,0,0);return c;}
 async function estimateAngle36(src){let c;try{c=canvasImage(await loadImage(src),240);try{return angle36(await workerJob('deskew',c))}catch{return angle36(ScanEngine.estimateDeskew(c.getContext('2d').getImageData(0,0,c.width,c.height).data,c.width,c.height))}}catch{return 0}finally{if(c)c.width=c.height=1;}}
 // Always re-render from the perspective-corrected base, not from an already filtered JPEG.
-filteredURL=async function(base,f,tuning,angle=0){const t=normalizeTuning36(tuning,f);if(f==='original'&&!angle&&!t.brightness&&!t.contrast&&!t.sharpness&&!t.shadow&&!t.denoise)return base;const im=await loadImage(base);let c=paddedCanvas36(im,3200,angle),x=c.getContext('2d');try{let arr;try{arr=await workerJob('filter',c,{filter:preset36(f),tuning:t})}catch{if(Math.max(c.width,c.height)>2200){const smaller=canvasImage(c,2200);c.width=c.height=1;c=smaller;x=c.getContext('2d');toast('Xử lý dự phòng · đã giữ ảnh nguồn, giảm độ phân giải bản làm rõ.');}arr=ScanEngine.filterWithTuning(x.getImageData(0,0,c.width,c.height).data,c.width,c.height,preset36(f),t)}x.putImageData(new ImageData(arr,c.width,c.height),0,0);return await canvasURL(c,.95)}finally{c.width=c.height=1}};
+filteredURL=async function(base,f,tuning,angle=0){const t=normalizeTuning36(tuning,f);if(f==='original'&&!angle&&!t.brightness&&!t.contrast&&!t.sharpness&&!t.shadow&&!t.denoise)return base;// Avoid transferring full RGBA frames through the UI for unrotated pages.
+if(!angle && typeof OffscreenCanvas==='function' && typeof createImageBitmap==='function'){
+ try{
+  const blob=await asBlob(base);
+  if(blob.type==='image/jpeg'){
+   const result=await workerJob('renderJPEG',null,{blob,filter:preset36(f),tuning:t});
+   scanJPEGInfo.set(result.blob,{w:result.w,h:result.h});
+   return asURL(result.blob);
+  }
+ }catch(err){console.info('Canvas fallback',err.message);}
+}
+const im=await loadImage(base);let c=paddedCanvas36(im,3200,angle),x=c.getContext('2d');try{let arr;try{arr=await workerJob('filter',c,{filter:preset36(f),tuning:t})}catch{if(Math.max(c.width,c.height)>2200){const smaller=canvasImage(c,2200);c.width=c.height=1;c=smaller;x=c.getContext('2d');toast('Xử lý dự phòng · đã giữ ảnh nguồn, giảm độ phân giải bản làm rõ.');}arr=ScanEngine.filterWithTuning(x.getImageData(0,0,c.width,c.height).data,c.width,c.height,preset36(f),t)}x.putImageData(new ImageData(arr,c.width,c.height),0,0);return await canvasURL(c,.95)}finally{c.width=c.height=1}};
 function recipe36(d=draft){if(!d)return null;return {points:d.points.map(p=>p.slice()),rotation:d.rotation||0,filter:d.filter||'original',fineAngle:angle36(d.fineAngle),tuning:d.tuning?normalizeTuning36(d.tuning,d.filter):null,detection:d.detection||'manual'};}
 let history36={undo:[],redo:[]},historyMuted36=0,showOriginal36=false;
 function historyUI36(){if(!$('undo36'))return;$('undo36').disabled=!history36.undo.length;$('redo36').disabled=!history36.redo.length;}
@@ -83,11 +94,11 @@ $('finder').addEventListener('click',async e=>{if(e.target.closest('button')||!s
   setTimeout(()=>{if(stream)tuneTrack36(stream)},1500);}catch(err){}});
 // Wait (at most ~380 ms) until the preview is steady, so a shaky hand does not give a blurred page.
 // The auto-capture path already waits for stable frames, so it skips this.
-async function waitSteady36(v,maxMs=320){try{if(typeof stableFrames!=='undefined'&&stableFrames>=3)return;
+async function waitSteady36(v,maxMs=175){try{if(typeof stableFrames!=='undefined'&&stableFrames>=3)return;
  const w=48,h=Math.max(8,Math.round(w*v.videoHeight/v.videoWidth)),c=document.createElement('canvas');c.width=w;c.height=h;const x=c.getContext('2d',{willReadFrequently:true});let prev=null;const t0=performance.now();
  while(performance.now()-t0<maxMs){x.drawImage(v,0,0,w,h);const d=x.getImageData(0,0,w,h).data;
   if(prev){let s=0,n=0;for(let i=1;i<d.length;i+=16){s+=Math.abs(d[i]-prev[i]);n++}if(s/n<2.2)return;}
-  prev=d;await new Promise(r=>setTimeout(r,70));}}catch(e){}}
+  prev=d;await new Promise(r=>setTimeout(r,45));}}catch(e){}}
 // Use the camera's still-photo pipeline (Chrome on Android) only when it can add detail. It is skipped when
 // the video frame already reaches the profile limit, has a short timeout, and switches itself off for the
 // rest of the session after any failure, mismatch or slow answer, so continuous scanning never waits for it.

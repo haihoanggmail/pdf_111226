@@ -1,7 +1,7 @@
 // Versioned, scope-isolated cache. An update waits for existing app tabs to close.
 const PREFIX='hachihi-docscan:'+self.registration.scope+':';
-const CACHE=PREFIX+'3.7.1-pdf310-camera4';
-const ASSETS=['./','./index.html','./gioi-thieu.html','./engine.js?v=3.7.1-pdf310-camera4','./app-v3.js?v=3.7.1-pdf310-camera4','./tools-v35.js?v=3.7.1-pdf310-camera4','./scan-first.js?v=3.7.1-pdf310-camera4','./image-worker.js?v=3.7.1-pdf310-camera4','./integration.js?v=3.7.1-pdf310-camera4','../shared/document-transfer.js','./manifest.json','./icons/icon-192.png','./icons/icon-512.png','./icons/apple-touch-icon.png','./icons/maskable-512.png'];
+const CACHE=PREFIX+'3.7.2-pdf310-speed1';
+const ASSETS=['./','./index.html','./gioi-thieu.html','./engine.js?v=3.7.2-pdf310-speed1','./app-v3.js?v=3.7.2-pdf310-speed1','./tools-v35.js?v=3.7.2-pdf310-speed1','./scan-first.js?v=3.7.2-pdf310-speed1','./image-worker.js?v=3.7.2-pdf310-speed1','./integration.js?v=3.7.2-pdf310-speed1','../shared/document-transfer.js','./manifest.json','./icons/icon-192.png','./icons/icon-512.png','./icons/apple-touch-icon.png','./icons/maskable-512.png'];
 const urls=new Set(ASSETS.map(a=>new URL(a,self.registration.scope).href));
 self.addEventListener('install',e=>e.waitUntil(caches.open(CACHE).then(c=>c.addAll(ASSETS.map(a=>new Request(new URL(a,self.registration.scope),{cache:'reload'}))))));
 self.addEventListener('activate',e=>e.waitUntil(caches.keys().then(keys=>Promise.all(keys.filter(k=>k.startsWith(PREFIX)&&k!==CACHE).map(k=>caches.delete(k)))).then(()=>self.clients.claim())));
