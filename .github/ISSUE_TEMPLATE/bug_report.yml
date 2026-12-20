@@ -1,0 +1,26 @@
+name: Báo lỗi
+description: Ứng dụng chạy sai, treo hoặc kết quả OCR/chuyển đổi tệ bất thường
+labels: [bug]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Cảm ơn bạn! Cách nhanh nhất: trong app, tab **Giới thiệu → Báo lỗi trên GitHub** sẽ mở phiếu này đã điền thông tin chẩn đoán.
+        **Đừng đính kèm tài liệu chứa thông tin cá nhân hay bí mật.**
+  - type: textarea
+    id: what
+    attributes:
+      label: Bạn đã làm gì và thấy gì?
+      description: Chọn tab nào (Word/Excel/OCR), loại file (PDF scan, ảnh chụp...), số trang, các tùy chọn đã chọn.
+    validations: {required: true}
+  - type: textarea
+    id: expected
+    attributes:
+      label: Bạn mong đợi điều gì?
+  - type: textarea
+    id: diag
+    attributes:
+      label: Thông tin chẩn đoán
+      description: Dán nội dung từ nút "Sao chép thông tin chẩn đoán" (không chứa nội dung/tên file).
+      render: markdown
+    validations: {required: true}
