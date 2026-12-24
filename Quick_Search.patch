@@ -1,0 +1,79 @@
+--- a/public/legacy/navigation.js
++++ b/public/legacy/navigation.js
+@@ -179,6 +179,46 @@
+     items = list; byId = {}; list.forEach(function (i) { byId[i.id] = i; });
+   }
+ 
++  // Inline search shares the existing catalog and action dispatcher; no second tool registry.
++  function buildTopSearch() {
++    var wrap = el('div', 'hn-quickfind');
++    var input = el('input', 'hn-quickfind-input', null, {type:'search', placeholder:'Tìm công cụ…', 'aria-label':'Tìm công cụ (Ctrl + K)', autocomplete:'off', role:'combobox', 'aria-autocomplete':'list', 'aria-controls':'hn-quickfind-results', 'aria-expanded':'false'});
++    var icon = el('button', 'hn-iconbtn hn-quickfind-button', svg('search'), {type:'button', title:'Tìm công cụ (Ctrl + K)', 'aria-label':'Tìm công cụ'});
++    var list = el('div', 'hn-quickfind-results', null, {id:'hn-quickfind-results',role:'listbox'});
++    var matches=[], selected=0;
++    list.hidden=true;
++    function close(){list.hidden=true;input.setAttribute('aria-expanded','false');input.removeAttribute('aria-activedescendant');}
++    function mark(){list.querySelectorAll('.hn-quickfind-option').forEach(function(b,i){b.classList.toggle('selected',i===selected);b.setAttribute('aria-selected',String(i===selected));});if(matches.length)input.setAttribute('aria-activedescendant','hn-quickfind-'+selected);}
++    function choose(it){if(!it)return;input.value='';close();run(it);}
++    function update(){
++      var q=(input.value||'').trim();matches=q?search(items,q).slice(0,7):[];selected=0;list.innerHTML='';
++      if(!q){close();return;}
++      matches.forEach(function(it,i){
++        var b=el('div','hn-quickfind-option',null,{role:'option',id:'hn-quickfind-'+i,'aria-selected':String(i===0)});
++        b.textContent=it.label;
++        b.addEventListener('mousedown',function(e){e.preventDefault();});
++        b.onclick=function(){choose(it);};
++        list.appendChild(b);
++      });
++      if(!matches.length){var empty=el('div','hn-quickfind-empty');empty.textContent='Không tìm thấy công cụ phù hợp. Thử từ khác như “nén”, “word”, “ký”.';list.appendChild(empty);}
++      list.hidden=false;input.setAttribute('aria-expanded','true');if(matches.length)mark();else input.removeAttribute('aria-activedescendant');
++    }
++    input.addEventListener('input',update);
++    input.addEventListener('focus',function(){if(input.value)update();});
++    input.addEventListener('keydown',function(e){
++      if(e.isComposing||e.keyCode===229)return;
++      if(e.key==='Escape'&&!list.hidden){e.preventDefault();e.stopPropagation();close();}
++      else if(e.key==='ArrowDown'||e.key==='ArrowUp'){if(list.hidden)update();if(matches.length){e.preventDefault();selected=(selected+(e.key==='ArrowDown'?1:-1)+matches.length)%matches.length;mark();}}
++      else if(e.key==='Enter'){e.preventDefault();if(list.hidden)update();choose(matches[selected]);}
++      else if(e.key==='Tab')close();
++    });
++    icon.onclick=function(){close();openHome(true);};
++    document.addEventListener('click',function(e){if(!wrap.contains(e.target))close();});
++    window.addEventListener('resize',close);
++    var locale=document.getElementById('lang-select');if(locale)locale.addEventListener('change',close);
++    wrap.appendChild(icon);wrap.appendChild(input);wrap.appendChild(list);return wrap;
++  }
++
+   /* ---------- Khung chính ---------- */
+   function build() {
+     nav = el('nav', '', '', { id: 'hnav', 'aria-label': 'Chức năng chính' });
+@@ -209,8 +249,7 @@
+     var mb = el('button', 'hn-iconbtn', svg('menu'), { type: 'button', 'aria-label': 'Mở menu' });
+     mb.onclick = function () { if (state.focus) return setFocus(false); state.drawer = true; applyMode(); };
+     topTitle = el('div', 'hn-toptitle', 'HACHIHI PDF Tool');
+-    var ts = el('button', 'hn-iconbtn', svg('search'), { type: 'button', 'aria-label': 'Tìm công cụ' });
+-    ts.onclick = function () { openHome(true); };
++    var ts = buildTopSearch();
+     contextMobile = el('a', 'hn-iconbtn hn-context-help', '?', {href:helpHref('main'),target:'_blank',rel:'noopener',title:'Hướng dẫn công cụ hiện tại','aria-label':'Hướng dẫn công cụ hiện tại'});
+     topbar.appendChild(mb); topbar.appendChild(topTitle); topbar.appendChild(contextMobile); topbar.appendChild(ts);
+     var scanLink = el('a', 'hn-iconbtn hn-scan-fast', svg('scan'), {href:'scan/',target:'_blank',rel:'noopener',title:'Quét tài liệu bằng camera','aria-label':'Quét tài liệu bằng camera'});
+--- a/src/styles/navigation.css
++++ b/src/styles/navigation.css
+@@ -161,3 +161,17 @@
+ .hn-topbar .hn-toptitle{min-width:0}
+ @media(max-width:480px){.hn-topbar #lang-select{width:100px!important;flex-basis:100px;max-width:100px;padding:4px!important;font-size:12px!important}}
+ @media(max-width:360px){.hn-topbar .hn-context-help{display:none}.hn-topbar #lang-select{width:88px!important;flex-basis:88px;max-width:88px}}
++
++/* Camera5 / quick tool search: compact, responsive and theme-aware. */
++.hn-topbar .hn-quickfind{position:relative;display:flex;align-items:center;flex:0 1 clamp(156px,18vw,268px);min-width:130px;height:36px;background:var(--hn-panel);border:1px solid var(--hn-line);border-radius:8px;box-sizing:border-box}
++.hn-topbar .hn-quickfind:focus-within{border-color:var(--hn-brand)}
++.hn-topbar .hn-quickfind-button{width:33px;min-width:32px;height:32px;border:0;background:transparent;color:var(--hn-muted)}
++.hn-topbar .hn-quickfind-input{width:100%!important;min-width:0;flex:1 1 0;margin:0!important;padding:0 6px 0 0!important;border:0!important;outline:0!important;box-shadow:none!important;background:transparent!important;color:var(--hn-text)!important;font:400 13px 'Segoe UI',sans-serif;height:32px;box-sizing:border-box;border-radius:0}
++.hn-topbar .hn-quickfind-input::placeholder{color:var(--hn-muted);opacity:1}
++.hn-quickfind-results{position:absolute;top:calc(100% + 5px);right:0;width:max(100%,250px);max-width:calc(100vw - 16px);padding:4px;border:1px solid var(--hn-line);border-radius:9px;background:var(--hn-bg);color:var(--hn-text);box-sizing:border-box;box-shadow:0 5px 20px #0002;z-index:2}
++.hn-quickfind-results[hidden]{display:none!important}
++.hn-quickfind-option,.hn-quickfind-empty{padding:9px 10px;border-radius:6px;font:400 13px/1.3 'Segoe UI',sans-serif;overflow-wrap:anywhere}
++.hn-quickfind-option{cursor:pointer}
++.hn-quickfind-option:hover,.hn-quickfind-option.selected{background:var(--hn-brand-soft);color:var(--hn-brand)}
++.hn-quickfind-empty{color:var(--hn-muted)}
++@media(max-width:767px){.hn-topbar .hn-quickfind{flex:0 0 auto;width:34px;min-width:0;border:0;background:transparent}.hn-topbar .hn-quickfind-input,.hn-topbar .hn-quickfind-results{display:none!important}}

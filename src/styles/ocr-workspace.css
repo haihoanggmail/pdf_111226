@@ -1,0 +1,41 @@
+/* OCR workspace scoped: no changes to document colors or existing editors. */
+#ocr-workspace { --ow-bg:#f1f6fc; --ow-surface:#fff; --ow-text:#172c46; --ow-muted:#435b77; --ow-border:#b8cce3; --ow-accent:#155da6; --ow-selected:#e7f1ff; color:var(--ow-text); background:var(--ow-bg); font: 14px/1.5 "Segoe UI",Arial,sans-serif; padding:12px; overflow:auto; min-width:0; width:100%; box-sizing:border-box; }
+html[data-theme="dark"] #ocr-workspace { --ow-bg:#101b2c; --ow-surface:#1a2a40; --ow-text:#edf4ff; --ow-muted:#c2d0e3; --ow-border:#536e8b; --ow-accent:#92c5ff; --ow-selected:#244468; }
+#ocr-workspace[hidden], #ocr-workspace [hidden] {display:none!important}
+#tab-tools.ow-active > .main-container {display:none!important}
+body.hn-on #tl-tool {display:none!important}
+#ocr-workspace h2,#ocr-workspace h3 {margin:0 0 6px; color:var(--ow-accent); font-weight:600; line-height:1.3}
+#ocr-workspace h2 {font-size:20px} #ocr-workspace h3{font-size:16px}
+#ocr-workspace p{margin:6px 0} #ocr-workspace .ow-muted{color:var(--ow-muted);font-size:13px}
+#ocr-workspace .ow-header,#ocr-workspace .ow-actions {display:flex;gap:8px;align-items:center;flex-wrap:wrap}
+#ocr-workspace .ow-header{justify-content:space-between;margin-bottom:12px}
+#ocr-workspace a{color:var(--ow-accent);font-weight:600}
+#ocr-workspace .ow-panel {background:var(--ow-surface);border:1px solid var(--ow-border);border-radius:8px;padding:12px;min-width:0;box-sizing:border-box}
+#ocr-workspace .ow-sources {margin-bottom:12px}
+#ocr-workspace .ow-actions{margin:6px 0}
+#ocr-workspace button,#ocr-workspace select,#ocr-workspace textarea {background:var(--ow-surface);color:var(--ow-text);border:1px solid var(--ow-border);border-radius:6px;padding:8px 10px;font:inherit;max-width:100%;box-sizing:border-box}
+#ocr-workspace button{cursor:pointer;min-height:38px;width:auto;line-height:1.35}
+#ocr-workspace button:hover:not(:disabled){background:var(--ow-selected)}
+#ocr-workspace button.ow-primary{background:#155da6;color:#fff;border-color:#155da6;font-weight:600}
+#ocr-workspace button.ow-primary:hover:not(:disabled){background:#104c8a}
+#ocr-workspace button:disabled{opacity:.65;cursor:not-allowed}
+#ocr-workspace :focus-visible{outline:2px solid var(--ow-accent);outline-offset:2px}
+#ocr-workspace label{display:inline-flex;align-items:center;gap:6px;flex-wrap:wrap;color:var(--ow-text)}
+#ocr-workspace input[type=checkbox]{accent-color:#155da6}
+#ocr-workspace .ow-columns {display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:12px}
+#ocr-workspace .ow-preview{background:var(--ow-bg);border:1px solid var(--ow-border);min-height:220px;max-height:62vh;overflow:auto;padding:8px;border-radius:6px}
+#ocr-workspace #ow-stage{position:relative;display:block;width:100%;user-select:none;line-height:0}
+#ocr-workspace #ow-img{display:block;width:100%;height:auto;max-width:none;background:white}
+#ocr-workspace #ow-layer{position:absolute;inset:0;overflow:hidden;user-select:text;line-height:1}
+#ocr-workspace #ow-layer span{position:absolute;white-space:pre;color:transparent;cursor:text;line-height:1;user-select:text;transform-origin:left top}
+#ocr-workspace #ow-layer span::selection{background:#4b99ed88;color:transparent}
+#ocr-workspace #ow-layer span.ow-low{outline:1px dashed #a66b19}
+#ocr-workspace #ow-region{position:absolute;border:2px dashed #155da6;background:#155da633;pointer-events:none;box-sizing:border-box;z-index:2}
+#ocr-workspace #ow-stage.ow-cropping{cursor:crosshair;touch-action:none}
+#ocr-workspace #ow-stage.ow-cropping #ow-layer{pointer-events:none}
+#ocr-workspace textarea{width:100%;resize:vertical;min-height:240px;line-height:1.55}
+#ocr-workspace #ow-video{display:block;max-height:50vh;width:100%;object-fit:contain;background:#111827;border-radius:6px}
+#ocr-workspace #ow-items{flex:1;min-width:120px}
+#ocr-workspace progress{width:100%;accent-color:#155da6}
+#ocr-workspace details{margin:8px 0;color:var(--ow-text)}
+@media(max-width:850px){#ocr-workspace .ow-columns{grid-template-columns:minmax(0,1fr)}#ocr-workspace button{min-height:44px}#ocr-workspace{padding:8px}#ocr-workspace .ow-preview{max-height:48vh}}
